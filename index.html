@@ -1,0 +1,1349 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>RoomFit AI MVP</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="theme-color" content="#1F2A33" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0E1412" media="(prefers-color-scheme: dark)">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="RoomFit">
+<meta name="format-detection" content="telephone=no">
+<linkrel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@700&display=swap">
+<style>
+/* Layout: the seller's shop (木日家居) is the page; RoomFit is an add-on layer that opens over it with the camera view as its centrepiece. */
+:root{
+  --bg:#F7F3EC; --surface:#FFFDF9; --surface-2:#EFE9DD; --ink:#1F2A33; --ink-2:#55616B; --ink-3:#7F8890; --line:#DDD5C7;
+  --green:#2F6F5E; --green-ink:#24574A; --green-tint:#E1ECE7; --on-green:#FFFFFF;
+  --accent:#C8794A; --accent-strong:#AD6136; --accent-tint:#F6E5D8;
+  --warn:#8A5F00; --warn-tint:#FBEFC9; --fail:#B03A2E; --fail-tint:#F8E0DC;
+  --photo:#EFE8DB; --topbar:#1F2A33; --on-topbar:#F7F3EC; --cam:#12181A; --scrim:rgba(24,32,30,.62); --shadow:0 10px 30px rgba(60,45,25,.10);
+  --font:"Noto Sans TC","Microsoft JhengHei","PingFang TC",system-ui,sans-serif;
+  --serif:"Noto Serif TC","Noto Sans TC","Microsoft JhengHei",serif;
+  --chrome:54px; --guide:58px;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#151C1A; --surface:#1D2623; --surface-2:#27322E; --ink:#EDE8DE; --ink-2:#B8C0BB; --ink-3:#8A948F; --line:#35423D;
+  --green:#3A8370; --green-ink:#8FD0BB; --green-tint:#1F3A33; --on-green:#FFFFFF;
+  --accent:#D58A5C; --accent-strong:#B8693C; --accent-tint:#3A2A20;
+  --warn:#E3B341; --warn-tint:#3A3015; --fail:#EE8A7D; --fail-tint:#40231F;
+  --photo:#E4DCCD; --topbar:#0E1412; --on-topbar:#EDE8DE; --cam:#0B0F10; --scrim:rgba(0,0,0,.66); --shadow:0 10px 30px rgba(0,0,0,.35); color-scheme:dark } }
+:root[data-theme="dark"]{
+  --bg:#151C1A; --surface:#1D2623; --surface-2:#27322E; --ink:#EDE8DE; --ink-2:#B8C0BB; --ink-3:#8A948F; --line:#35423D;
+  --green:#3A8370; --green-ink:#8FD0BB; --green-tint:#1F3A33; --on-green:#FFFFFF;
+  --accent:#D58A5C; --accent-strong:#B8693C; --accent-tint:#3A2A20;
+  --warn:#E3B341; --warn-tint:#3A3015; --fail:#EE8A7D; --fail-tint:#40231F;
+  --photo:#E4DCCD; --topbar:#0E1412; --on-topbar:#EDE8DE; --cam:#0B0F10; --scrim:rgba(0,0,0,.66); --shadow:0 10px 30px rgba(0,0,0,.35); color-scheme:dark }
+
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font);font-size:16px;line-height:1.6;font-variant-numeric:tabular-nums;overflow-x:hidden}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:60;background:var(--topbar)}
+h1,h2,h3,p{margin:0}
+h1,h2,h3{text-wrap:balance;line-height:1.3}
+button{font:inherit;color:inherit;cursor:pointer}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px;border-radius:4px}
+.wrap{max-width:1480px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+
+/* ---- demo chrome ---- */
+.chrome{position:sticky;top:env(safe-area-inset-top,0px);z-index:50;background:var(--topbar);color:var(--on-topbar)}
+.chrome-in{display:flex;align-items:center;gap:12px 20px;padding-block:8px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:900;letter-spacing:.01em;white-space:nowrap}
+.brand svg{flex:none}
+.brand small{font-weight:400;opacity:.7;font-size:12px}
+.steps{display:flex;gap:4px;flex:1;min-width:0;overflow-x:auto;scrollbar-width:none;list-style:none;margin:0;padding:2px}
+.steps::-webkit-scrollbar{display:none}
+.step{display:flex;align-items:center;gap:8px;border:0;background:transparent;color:var(--on-topbar);opacity:.62;padding:6px 12px;border-radius:999px;white-space:nowrap;font-size:14px;font-weight:500}
+.step i{font-style:normal;display:grid;place-items:center;width:22px;height:22px;border-radius:50%;border:1.5px solid currentColor;font-size:12px;font-weight:700}
+.step.past{opacity:.9}
+.step.past i{background:var(--on-topbar);color:var(--topbar);border-color:var(--on-topbar)}
+.step.on{opacity:1;background:var(--green);color:#fff}
+.step.on i{background:#fff;color:var(--green);border-color:#fff}
+.step.merchant{margin-left:10px}
+.step.merchant::before{content:"";width:1px;height:18px;background:currentColor;opacity:.4;margin-right:10px}
+.reset{border:1px solid rgba(255,255,255,.35);background:transparent;color:var(--on-topbar);border-radius:999px;padding:5px 14px;font-size:13px;white-space:nowrap}
+.reset:hover{background:rgba(255,255,255,.12)}
+
+/* ---- seller's shop ---- */
+.shopbar{border-bottom:1px solid var(--line);background:var(--surface)}
+.shopbar-in{display:flex;align-items:center;gap:10px 28px;flex-wrap:wrap;padding-block:12px}
+.wordmark{font-family:var(--serif);font-size:24px;font-weight:700;letter-spacing:.12em;display:flex;align-items:baseline;gap:10px}
+.wordmark span{font-family:var(--font);font-size:11px;letter-spacing:.3em;color:var(--ink-3);font-weight:500}
+.shopnav{display:flex;gap:4px;flex:1;flex-wrap:wrap}
+.chip{border:1px solid transparent;background:transparent;border-radius:999px;padding:4px 14px;font-size:15px;color:var(--ink-2)}
+.chip:hover{background:var(--surface-2)}
+.chip.on{border-color:var(--ink);color:var(--ink);font-weight:700}
+.cartbtn{display:flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:5px 14px;font-size:14px}
+.cartbtn b{background:var(--accent-strong);color:#fff;border-radius:999px;min-width:20px;height:20px;display:grid;place-items:center;font-size:12px;padding:0 6px}
+main{padding-block:22px 120px}
+.grid-shop{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:28px;align-items:start}
+.pd{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:26px;align-items:start}
+.photo{background:var(--photo);border-radius:6px;display:block;width:100%;height:auto}
+.ph{position:relative}
+.pd h1{font-size:clamp(24px,2.2vw,32px);font-weight:900;letter-spacing:.01em}
+.price{font-size:26px;font-weight:700;margin-top:6px}
+.muted{color:var(--ink-2)}
+.small{font-size:13.5px}
+.spec{width:100%;border-collapse:collapse;margin-top:14px;font-size:14.5px}
+.spec th{text-align:left;font-weight:500;color:var(--ink-2);padding:7px 12px 7px 0;white-space:nowrap;vertical-align:top;width:1%}
+.spec td{padding:7px 0;font-weight:500}
+.spec tr+tr th,.spec tr+tr td{border-top:1px solid var(--line)}
+.cta{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;border:0;border-radius:10px;background:var(--green);color:var(--on-green);font-size:19px;font-weight:700;padding:15px 18px;margin-top:18px;box-shadow:0 6px 0 -1px color-mix(in srgb,var(--green) 55%,#000)}
+.cta:hover{filter:brightness(1.07)}
+.cta:active{transform:translateY(3px);box-shadow:0 3px 0 -1px color-mix(in srgb,var(--green) 55%,#000)}
+.cta.warm{background:var(--accent-strong);box-shadow:0 6px 0 -1px color-mix(in srgb,var(--accent-strong) 55%,#000)}
+.cta:disabled{opacity:.5}
+.cta-note{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:12.5px;color:var(--ink-3);margin-top:12px}
+.powered{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:var(--green-ink);background:var(--green-tint);border-radius:999px;padding:2px 10px 2px 4px;white-space:nowrap}
+.btn{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:8px 14px;font-size:14.5px;font-weight:500;display:inline-flex;align-items:center;gap:7px;text-decoration:none;color:var(--ink)}
+.btn:hover{border-color:var(--ink-3)}
+.btn.on{border-color:var(--accent-strong);background:var(--accent-tint)}
+.btn.primary{background:var(--green);border-color:var(--green);color:var(--on-green);font-weight:700}
+.btn.ghost{background:transparent}
+.btn.sm{padding:4px 10px;font-size:13px}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+/* the add-on's own buttons inside the seller's page */
+.rf-pill{position:absolute;left:8px;bottom:8px;display:inline-flex;align-items:center;gap:6px;border:0;border-radius:999px;background:var(--green);color:#fff;font-size:13px;font-weight:700;padding:6px 12px 6px 9px;box-shadow:0 3px 10px rgba(20,40,34,.35)}
+.rf-pill:hover{filter:brightness(1.1)}
+.rf-pill.big{left:auto;right:12px;bottom:12px;font-size:15px;padding:9px 16px 9px 12px}
+.rf-fab{position:fixed;right:max(18px,env(safe-area-inset-right,0px));bottom:calc(var(--guide) + 18px + env(safe-area-inset-bottom,0px));z-index:30;display:flex;align-items:center;gap:10px;border:0;border-radius:999px;background:var(--green);color:#fff;font-weight:700;font-size:15px;padding:10px 18px 10px 12px;box-shadow:0 8px 24px rgba(20,40,34,.4)}
+.rf-fab small{display:block;font-size:10.5px;font-weight:500;opacity:.8;line-height:1.1}
+.rf-fab span{line-height:1.25;text-align:left}
+
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:18px}
+.panel h2{font-size:17px;font-weight:700}
+.cmp{display:grid;gap:12px;margin-top:12px}
+.cmp-col{min-width:0;display:grid;gap:6px;align-content:start;position:relative}
+.cmp-col h3{font-size:14.5px;font-weight:700}
+.cmp-col dl{margin:0;font-size:13px;display:grid;gap:3px}
+.cmp-col dt{color:var(--ink-3);font-size:12px}
+.cmp-col dd{margin:0 0 4px;font-weight:500}
+.x{position:absolute;top:6px;right:6px;width:26px;height:26px;border-radius:50%;border:0;box-shadow:0 1px 3px rgba(0,0,0,.2);display:grid;place-items:center;font-size:14px;line-height:1;color:#1F2A33;background:#FFFDF9}
+.cmp-empty{border:1.5px dashed var(--line);border-radius:6px;display:grid;place-items:center;text-align:center;color:var(--ink-3);font-size:13px;padding:12px;min-height:140px}
+.cat-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;margin:30px 0 12px}
+.cat-head h2{font-size:20px;font-weight:700}
+.catalog{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:18px 16px}
+.card{min-width:0;position:relative}
+.card-b{width:100%;text-align:left;border:0;background:transparent;padding:0;display:grid;gap:4px;align-content:start}
+.card .photo{outline:2px solid transparent;outline-offset:2px;transition:outline-color .15s}
+.card.on .photo{outline-color:var(--ink)}
+.card:hover .photo{outline-color:var(--ink-3)}
+.card h3{font-size:14.5px;font-weight:700;margin-top:4px}
+.card .dims{font-size:12.5px;color:var(--ink-2)}
+.fav{position:absolute;top:8px;right:8px;width:34px;height:34px;border-radius:50%;border:0;background:#FFFDF9;color:#1F2A33;display:grid;place-items:center;box-shadow:0 1px 4px rgba(0,0,0,.18)}
+.fav.on{background:var(--accent-strong);color:#fff}
+
+/* ---- RoomFit add-on layer ---- */
+.rf-layer{position:fixed;left:0;right:0;top:calc(var(--chrome) + env(safe-area-inset-top,0px));bottom:calc(var(--guide) + env(safe-area-inset-bottom,0px));z-index:35;background:var(--scrim);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);padding:14px max(28px,env(safe-area-inset-right,0px)) 14px max(28px,env(safe-area-inset-left,0px));overflow:auto;animation:layerin .25s ease-out}
+@keyframes layerin{from{opacity:0}to{opacity:1}}
+.rf-win{max-width:1500px;min-height:100%;margin:0 auto;background:var(--surface);border-radius:16px;box-shadow:0 24px 70px rgba(0,0,0,.45);overflow:hidden;display:flex;flex-direction:column}
+.rf-head{background:var(--green);color:var(--on-green);display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap;padding:8px 10px 8px 16px}
+.rf-head .t{font-weight:900;display:flex;align-items:center;gap:8px;white-space:nowrap}
+.rf-head .embed{font-size:12px;opacity:.85;white-space:nowrap}
+.rf-tabs{display:flex;gap:4px;flex:1;min-width:0;justify-content:center;flex-wrap:wrap}
+.rf-tabs button{border:0;background:transparent;color:#fff;opacity:.75;border-radius:999px;padding:5px 14px;font-size:14px;font-weight:500;white-space:nowrap}
+.rf-tabs button.on{background:rgba(255,255,255,.2);opacity:1;font-weight:700}
+.rf-close{border:0;background:rgba(255,255,255,.16);color:#fff;border-radius:999px;padding:5px 14px;font-size:13.5px;white-space:nowrap}
+.rf-body{padding:14px;display:grid;gap:14px;flex:1;align-content:start}
+.ar-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,372px);gap:16px;align-items:start}
+.ar-col{display:grid;gap:10px;min-width:0}
+.ar-stagebg{background:var(--cam);border-radius:12px;display:grid;place-items:center;overflow:hidden}
+.ar-box{position:relative;width:100%;max-width:calc((100vh - var(--chrome) - var(--guide) - 178px) * var(--ratio));min-width:min(100%,280px);aspect-ratio:var(--ratio);background:var(--cam);overflow:hidden}
+.ar-box video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.stage{position:absolute;inset:0;display:block;width:100%;height:100%;user-select:none;-webkit-user-select:none;touch-action:none}
+.stage.static{position:static;height:auto;touch-action:auto;border-radius:8px;background:var(--photo)}
+.stage [data-drag]{cursor:grab}
+.stage text{font-family:"Noto Sans TC","Microsoft JhengHei",sans-serif;font-weight:700}
+.scanline{animation:scan 1.7s cubic-bezier(.5,0,.5,1) both}
+@keyframes scan{from{transform:translateY(-8%)}to{transform:translateY(100%)}}
+.draw-in{animation:drawin .5s ease-out both}
+@keyframes drawin{from{opacity:0}to{opacity:1}}
+.hud{position:absolute;pointer-events:none;font-size:12.5px;font-weight:500;color:#fff;background:rgba(18,24,26,.78);border-radius:999px;padding:4px 12px;max-width:calc(100% - 20px)}
+.hud.tl{left:10px;top:10px}
+.hud.tr{right:10px;top:10px;border-radius:10px;text-align:right}
+.hud.tr b{font-size:18px;display:block;line-height:1.15}
+.hud.warn{background:rgba(173,97,54,.95)}
+.hud.mid{left:50%;top:44%;transform:translate(-50%,-50%);font-size:17px;font-weight:700;padding:8px 18px;text-align:center}
+.hud.cal{left:50%;top:10px;transform:translateX(-50%);background:var(--accent-strong);font-size:14px;font-weight:700;text-align:center}
+.shutter{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);width:62px;height:62px;border-radius:50%;border:4px solid #fff;background:rgba(255,255,255,.25);display:grid;place-items:center;padding:0}
+.shutter i{width:46px;height:46px;border-radius:50%;background:#fff;display:grid;place-items:center;color:#1F2A33}
+.shutter:active i{transform:scale(.9)}
+.viewbtns{position:absolute;left:10px;bottom:12px;display:flex;gap:4px;flex-wrap:wrap;max-width:calc(50% - 50px)}
+.viewbtns button,.rotbtns button{border:0;background:rgba(18,24,26,.78);color:#fff;border-radius:999px;padding:6px 12px;font-size:13px;font-weight:500}
+.viewbtns button.on{background:#fff;color:#1F2A33;font-weight:700}
+.rotbtns{position:absolute;right:10px;bottom:12px;display:flex;gap:4px}
+.flash{position:absolute;inset:0;background:#fff;pointer-events:none;animation:flash .45s ease-out both}
+@keyframes flash{from{opacity:.9}to{opacity:0}}
+.tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.tools .sep{flex:1}
+.side{display:grid;gap:12px;min-width:0}
+.side h2{font-size:17px;font-weight:700}
+.sw{display:flex;gap:8px;overflow-x:auto;padding:2px}
+.sw button{flex:0 0 86px;border:2px solid var(--line);background:var(--surface);border-radius:10px;padding:4px;display:grid;gap:2px;font-size:11.5px;line-height:1.25;text-align:center}
+.sw button.on{border-color:var(--green);background:var(--green-tint)}
+.sw svg{border-radius:6px}
+.prod{display:grid;grid-template-columns:92px minmax(0,1fr);gap:12px;align-items:center}
+.lock{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:700;color:var(--ink-2);background:var(--surface-2);border-radius:999px;padding:1px 9px}
+.verdict{display:inline-flex;align-items:center;gap:8px;font-size:22px;font-weight:900;border-radius:8px;padding:3px 14px 3px 10px;margin-top:4px}
+.s-ok{background:var(--green-tint);color:var(--green-ink)}
+.s-warn{background:var(--warn-tint);color:var(--warn)}
+.s-fail{background:var(--fail-tint);color:var(--fail)}
+.est{font-size:12px;font-weight:700;border:1px dashed currentColor;border-radius:4px;padding:0 6px;margin-left:6px;color:var(--warn);white-space:nowrap}
+details.calc{border:1px solid var(--line);border-radius:10px;padding:8px 12px}
+details.calc summary{cursor:pointer;font-weight:700;font-size:14.5px}
+.checks{list-style:none;margin:0;padding:0;display:grid;gap:9px}
+details.calc .checks{margin-top:10px}
+.checks li{display:grid;grid-template-columns:22px minmax(0,1fr);gap:8px;font-size:14px;line-height:1.5}
+.checks .ic{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;margin-top:1px}
+.checks b.k{display:block;font-size:12px;color:var(--ink-3);font-weight:500}
+.math{font-weight:700}
+.mvals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.mvals div{background:var(--surface-2);border-radius:8px;padding:6px 10px;min-width:0}
+.mvals b{font-size:19px;display:block;line-height:1.2}
+.mvals span{font-size:11.5px;color:var(--ink-2);display:block}
+.blend{border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:grid;gap:6px}
+.blend.on{border-color:var(--accent-strong);background:var(--accent-tint)}
+.switch{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;border:0;background:transparent;padding:0;text-align:left;font-weight:700}
+.switch i{flex:none;width:44px;height:26px;border-radius:999px;background:var(--line);position:relative;transition:background .15s}
+.switch i::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .15s}
+.switch[aria-pressed="true"] i{background:var(--accent-strong)}
+.switch[aria-pressed="true"] i::after{transform:translateX(18px)}
+.bar{height:8px;background:var(--surface-2);border-radius:999px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--green);border-radius:999px}
+.bar.over i,.bar.hot i{background:var(--accent-strong)}
+.principle{background:var(--green-tint);color:var(--green-ink);border-radius:8px;padding:8px 12px;font-size:13.5px;font-weight:500;display:flex;gap:10px;align-items:flex-start}
+.principle svg{flex:none;margin-top:3px}
+
+/* ---- fit ---- */
+.mbar{display:flex;gap:8px 22px;flex-wrap:wrap;align-items:center;font-size:14.5px}
+.mbar b{font-size:18px}
+.fits{display:grid;gap:16px}
+.fit{border:1px solid var(--line);border-radius:10px;overflow:hidden;min-width:0;display:grid;grid-template-rows:auto 1fr auto;background:var(--surface)}
+.fit-top{display:grid;grid-template-columns:96px minmax(0,1fr);gap:14px;align-items:center;padding:14px}
+.fit-top h3{font-size:16px;font-weight:700}
+.fit-mid{display:grid;grid-template-columns:minmax(0,150px) minmax(0,1fr);gap:14px;padding:0 14px 14px;align-items:start}
+.plan{width:100%;height:auto;background:var(--photo);border-radius:6px}
+.fit-foot{display:flex;gap:8px;flex-wrap:wrap;padding:12px 14px;border-top:1px solid var(--line);background:var(--surface-2)}
+.alltable{width:100%;border-collapse:collapse;font-size:14px}
+.alltable th{font-size:12px;color:var(--ink-3);font-weight:500;text-align:left;padding:6px 10px 6px 0;border-bottom:1px solid var(--line);white-space:nowrap}
+.alltable td{padding:7px 10px 7px 0;border-bottom:1px solid var(--line);vertical-align:middle}
+.alltable .tn{width:52px}
+.alltable .tn svg{width:44px;border-radius:4px}
+.pill{display:inline-flex;align-items:center;gap:5px;font-size:13px;font-weight:700;border-radius:999px;padding:1px 10px 1px 7px;white-space:nowrap}
+.scroll-x{overflow-x:auto}
+/* ---- snap / compare ---- */
+.snaps{display:grid;gap:16px}
+.snap{border:1px solid var(--line);border-radius:10px;overflow:hidden;min-width:0;background:var(--surface);display:grid;align-content:start}
+.snap img{display:block;width:100%;height:auto}
+.snap .cap{padding:12px 14px;display:grid;gap:8px}
+.snap h3{font-size:16px;font-weight:700}
+.snap .none{aspect-ratio:1000/680;display:grid;place-items:center;text-align:center;background:var(--surface-2);color:var(--ink-2);padding:16px}
+.strip{display:flex;gap:10px;overflow-x:auto;padding-bottom:4px}
+.strip figure{margin:0;flex:0 0 200px;display:grid;gap:4px;font-size:12.5px}
+.strip img{width:100%;border-radius:6px;display:block}
+/* ---- checkout ---- */
+.co{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:26px;align-items:start}
+.co-item{display:grid;grid-template-columns:120px minmax(0,1fr) auto;gap:16px;align-items:center}
+.sum{display:grid;gap:8px;font-size:15px}
+.sum div{display:flex;justify-content:space-between;gap:12px}
+.sum .tot{font-size:20px;font-weight:900;border-top:1px solid var(--line);padding-top:10px}
+.done{text-align:center;padding:26px 16px;display:grid;gap:10px;justify-items:center}
+.done h2{font-size:26px}
+/* ---- dashboard ---- */
+.dash-head{display:flex;justify-content:space-between;align-items:flex-end;gap:14px;flex-wrap:wrap;margin-bottom:18px}
+.dash-head h1{font-size:26px;font-weight:900}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;padding:3px;background:var(--surface-2)}
+.seg button{border:0;background:transparent;border-radius:999px;padding:5px 16px;font-size:14px;font-weight:500;color:var(--ink-2)}
+.seg button.on{background:var(--surface);color:var(--ink);font-weight:700;box-shadow:0 1px 3px rgba(0,0,0,.15)}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;border:1px solid var(--line);border-radius:10px;background:var(--surface);margin-bottom:18px}
+.kpi{padding:16px 18px;min-width:0}
+.kpi+.kpi{border-left:1px solid var(--line)}
+.kpi .n{font-size:30px;font-weight:900;line-height:1.15}
+.kpi .n small{font-size:14px;font-weight:500;color:var(--ink-2)}
+.kpi .l{font-size:13px;color:var(--ink-2)}
+.kpi .d{font-size:12.5px;color:var(--green-ink);font-weight:700}
+.dash{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:18px}
+.dash>.panel{min-width:0}
+.c4{grid-column:span 4}.c5{grid-column:span 5}.c7{grid-column:span 7}.c8{grid-column:span 8}.c12{grid-column:1/-1}
+.panel .sub{font-size:13px;color:var(--ink-2);margin-top:2px}
+.quota{display:grid;gap:14px;margin-top:14px}
+.quota .q-top{display:flex;justify-content:space-between;gap:8px;font-size:14px;margin-bottom:5px}
+.cost{width:100%;border-collapse:collapse;font-size:14px;margin-top:12px}
+.cost td{padding:8px 0;border-top:1px solid var(--line);vertical-align:top}
+.cost td:last-child{text-align:right;font-weight:700;white-space:nowrap;padding-left:12px}
+.cost tr.tot td{font-size:16px;font-weight:900;border-top:2px solid var(--ink)}
+.cost small{display:block;color:var(--ink-2);font-weight:400}
+.chart{width:100%;height:auto;display:block;margin-top:10px}
+.chart text{font-family:var(--font);font-size:12px;fill:var(--ink-2)}
+.chart .barr{fill:var(--green)}
+.chart .barr:hover{fill:var(--accent)}
+.funnel{display:grid;gap:8px;margin-top:14px}
+.funnel .f{display:grid;grid-template-columns:118px minmax(0,1fr) 54px;gap:10px;align-items:center;font-size:13.5px}
+.funnel .f i{display:block;height:18px;border-radius:0 4px 4px 0;background:var(--green)}
+.funnel .f b{text-align:right}
+.roi{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:22px;margin-top:14px}
+.sl{display:grid;gap:3px;margin-bottom:12px;font-size:14px}
+.sl div{display:flex;justify-content:space-between}
+.sl input{width:100%;accent-color:var(--green)}
+.roi-lines{list-style:none;padding:0;margin:0;display:grid;gap:7px;font-size:14px}
+.roi-lines li{display:flex;justify-content:space-between;gap:12px;border-bottom:1px dotted var(--line);padding-bottom:6px}
+.roi-lines li b{white-space:nowrap}
+.roi-total{margin-top:12px;background:var(--green-tint);color:var(--green-ink);border-radius:8px;padding:12px 14px;font-weight:700}
+.roi-total b{font-size:24px}
+.install{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:22px;margin-top:14px;align-items:start}
+.code{background:var(--topbar);color:#E9F2EE;border-radius:10px;padding:14px 16px;font-family:Consolas,"SF Mono",Menlo,monospace;font-size:14px;line-height:1.7;overflow-x:auto;white-space:pre;margin:0}
+.code .a{color:#8FD0BB}.code .s{color:#F0B48E}
+.plats{display:grid;gap:8px}
+.plat{display:flex;align-items:center;justify-content:space-between;gap:10px;border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+.plat b{font-size:15px}
+.conf{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:700;border-radius:999px;padding:1px 9px;background:var(--green-tint);color:var(--green-ink);white-space:nowrap}
+.conf.low{background:var(--warn-tint);color:var(--warn)}
+.conf.manual{background:var(--surface-2);color:var(--ink-2)}
+.steps3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:14px;counter-reset:s}
+.steps3 div{background:var(--surface-2);border-radius:10px;padding:12px 14px;font-size:14px;counter-increment:s}
+.steps3 div::before{content:counter(s);display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--green);color:#fff;font-weight:700;font-size:13px;margin-bottom:6px}
+/* ---- guide bar ---- */
+.guide{position:fixed;left:0;right:0;bottom:0;z-index:40;background:var(--surface);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
+.guide-in{display:flex;align-items:center;gap:14px;padding-block:9px}
+.guide p{flex:1;min-width:0;font-size:14px;color:var(--ink-2);line-height:1.45}
+.guide p b{color:var(--ink)}
+.toast{position:fixed;left:50%;bottom:calc(var(--guide) + 26px);transform:translateX(-50%);background:var(--topbar);color:var(--on-topbar);padding:9px 18px;border-radius:999px;font-size:14px;z-index:70;box-shadow:var(--shadow);max-width:calc(100vw - 32px);text-align:center}
+
+@media (max-width:1100px){
+  .grid-shop,.ar-grid,.co,.install{grid-template-columns:minmax(0,1fr)}
+  .catalog{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .c4,.c5,.c7,.c8{grid-column:span 12}
+  .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .kpi:nth-child(3){border-left:0}
+  .kpi:nth-child(n+3){border-top:1px solid var(--line)}
+  .ar-box{max-width:calc((100vh - var(--chrome) - var(--guide) - 230px) * var(--ratio))}
+}
+@media (max-width:640px){
+  body{font-size:15px}
+  .pd,.roi,.steps3{grid-template-columns:minmax(0,1fr)}
+  .catalog{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .fit-mid{grid-template-columns:minmax(0,1fr)}
+  .plan{max-width:200px}
+  .step span{display:none}
+  .step.on span{display:inline}
+  .step{padding:6px 8px}
+  .step.merchant{margin-left:2px}
+  .step.merchant::before{margin-right:4px}
+  .brand small{display:none}
+  .shopbar-in{gap:6px 12px}
+  .wordmark{font-size:20px;flex:1}
+  .wordmark span{display:none}
+  .shopnav{order:3;flex:0 0 100%;flex-wrap:nowrap;overflow-x:auto}
+  .chip{white-space:nowrap;padding:3px 12px}
+  .reset{padding:5px 10px}
+  .guide p{display:none}
+  .guide-in{justify-content:space-between}
+  .co-item{grid-template-columns:84px minmax(0,1fr)}
+  .cmp{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  .rf-layer{padding:0}
+  .rf-win{border-radius:0}
+  .rf-head .embed{display:none}
+  .rf-tabs{order:3;flex:0 0 100%;justify-content:flex-start}
+  .rf-head .t{flex:1}
+  .rf-body{padding:10px}
+  .ar-box{max-width:calc(62vh * var(--ratio))}
+  .rf-pill{font-size:12px;padding:5px 10px 5px 8px}
+  .rf-fab span small{display:none}
+  .viewbtns button,.rotbtns button{padding:4px 9px;font-size:12px}
+  .viewbtns{bottom:auto;top:40px;max-width:none}
+  .rotbtns{bottom:auto;top:40px}
+  .shutter{width:50px;height:50px;border-width:3px;bottom:8px}
+  .shutter i{width:36px;height:36px}
+  .hud{font-size:11.5px;padding:3px 10px}
+  .hud.tr.free{display:none}
+}
+/* ---- phone (≤640px): compact "2 / 6" stepper, 44px tap targets, tighter panels. Desktop is untouched. ---- */
+.stepmenu{display:none}
+@media (max-width:640px){
+  .steps{display:none}
+  .brand{font-size:0;gap:0}
+  .reset span{display:none}
+  .reset{min-height:44px;padding:5px 14px}
+  .chrome-in{gap:10px}
+  .stepmenu{display:block;flex:1;min-width:0;position:relative}
+  .stepmenu summary{list-style:none;display:flex;align-items:center;gap:8px;min-height:44px;width:fit-content;max-width:100%;margin-inline:auto;padding:0 14px 0 7px;border-radius:999px;background:var(--green);color:#fff;font-size:14px;font-weight:700;cursor:pointer;white-space:nowrap}
+  .stepmenu summary::-webkit-details-marker{display:none}
+  .stepmenu summary b{display:grid;place-items:center;height:30px;border-radius:999px;background:#fff;color:var(--green);font-size:13px;padding:0 10px}
+  .stepmenu summary span{overflow:hidden;text-overflow:ellipsis;min-width:0}
+  .stepmenu summary::after{content:"";flex:none;border:5px solid transparent;border-top-color:currentColor;margin-top:5px}
+  .stepmenu[open] summary::after{transform:rotate(180deg);margin-top:-5px}
+  .stepmenu-list{position:absolute;top:calc(100% + 8px);left:50%;transform:translateX(-50%);width:min(260px,calc(100vw - 32px));background:var(--topbar);border:1px solid rgba(255,255,255,.22);border-radius:14px;padding:6px;display:grid;gap:2px;box-shadow:0 14px 40px rgba(0,0,0,.5)}
+  .stepmenu-list .step{width:100%;min-height:44px;font-size:15px;padding:6px 12px;opacity:.85}
+  .stepmenu-list .step.on{opacity:1}
+  .stepmenu-list .step span{display:inline}
+  .stepmenu-list .step.merchant{margin-left:0}
+  .stepmenu-list .step.merchant::before{display:none}
+  .btn,.chip,.cartbtn,.rf-close,.rf-tabs button,.seg button{min-height:44px}
+  .chip{display:inline-flex;align-items:center}
+  .rf-tabs button{padding:5px 12px}
+  .rf-head{padding:6px 8px 6px 12px}
+  .seg{display:flex}
+  .seg button{flex:1;padding:5px 8px;line-height:1.3}
+  .fav{width:44px;height:44px;top:4px;right:4px}
+  .x{width:32px;height:32px}
+  .x::before,.rf-pill::before{content:"";position:absolute;inset:-6px}
+  .rf-pill{min-height:36px}
+  .rf-pill.big{min-height:44px}
+  details.calc summary,details.panel>summary{padding-block:10px}
+  .sl input{min-height:44px}
+  .strip a{display:inline-block;padding:10px 8px}
+  .mbar{gap:4px 16px}
+  .fit-top{grid-template-columns:76px minmax(0,1fr);gap:12px;padding:12px}
+  .fit-mid{padding:0 12px 12px}
+  .fit-foot .btn{flex:1 1 auto;justify-content:center}
+  .snap .cap .btn{flex:1 1 auto;justify-content:center}
+  .co-item>b{grid-column:2}
+  .dash-head h1{font-size:22px}
+  .kpi{padding:12px 14px}
+  .kpi .n{font-size:26px}
+  .panel{padding:14px}
+  .funnel .f{grid-template-columns:92px minmax(0,1fr) 50px}
+  .code{font-size:12.5px}
+  .done h2{font-size:22px}
+  .alltable td:nth-child(2){min-width:150px}
+}
+
+/* ---- phone camera layer: full-screen live view, thumb controls, bottom sheet (rendered only in phone mode) ---- */
+.ph{position:fixed;top:0;left:0;right:0;height:100vh;height:100dvh;z-index:80;background:var(--cam);color:#fff;display:flex;flex-direction:column;overflow:hidden;overscroll-behavior:none;animation:layerin .2s ease-out;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
+.ph button{touch-action:manipulation}
+.ph-stage{position:relative;flex:1;min-height:0;min-width:0;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px)}
+.ph.live .ph-stage::before,.ph.live .ph-stage::after{content:"";position:absolute;left:0;right:0;z-index:1;pointer-events:none}
+.ph.live .ph-stage::before{top:0;height:170px;background:linear-gradient(rgba(0,0,0,.5),transparent)}
+.ph.live .ph-stage::after{bottom:0;height:130px;background:linear-gradient(transparent,rgba(0,0,0,.45))}
+.ph-view{flex:1;min-height:0;display:grid;place-items:center;container-type:size;padding:6px 0}
+.ph.live .ph-view{position:absolute;inset:0;padding:0}
+.ph .ar-box{width:100%;max-width:none;min-width:0}
+@supports (width:1cqw){.ph .ar-box{width:min(100cqw,calc(100cqh * var(--ratio)))}}
+.ph.live .ar-box{width:100%;height:100%;aspect-ratio:auto}
+.ph-top{position:relative;z-index:3;display:flex;align-items:center;gap:8px;padding:8px max(10px,env(safe-area-inset-right,0px)) 0 max(10px,env(safe-area-inset-left,0px));pointer-events:none}
+.ph-top>*{pointer-events:auto}
+.ph-x{flex:none;width:44px;height:44px;border-radius:50%;border:0;background:rgba(18,24,26,.74);color:#fff;display:grid;place-items:center;padding:0}
+.ph-tabs{flex:1;min-width:0;display:flex;background:rgba(18,24,26,.74);border-radius:999px}
+.ph-tabs button{flex:1 1 auto;min-height:44px;border:0;background:transparent;color:#fff;opacity:.85;border-radius:999px;font-size:14px;font-weight:500;padding:0 8px;white-space:nowrap}
+.ph-tabs button.on{background:#fff;color:#1F2A33;opacity:1;font-weight:700}
+.ph-chips{position:relative;z-index:3;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:8px max(10px,env(safe-area-inset-right,0px)) 2px max(10px,env(safe-area-inset-left,0px))}
+.ph-chips::-webkit-scrollbar{display:none}
+.ph-chips button{flex:none;min-height:44px;border:0;border-radius:999px;background:rgba(18,24,26,.74);color:#fff;font-size:13.5px;font-weight:500;padding:0 14px;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.ph-chips button.on{background:#fff;color:#1F2A33;font-weight:700}
+.ph-chips button.hot.on{background:var(--accent-strong);color:#fff}
+.ph-chips .sep{flex:none;width:1px;background:rgba(255,255,255,.35);margin:10px 2px}
+.ph-msg{position:relative;z-index:3;display:grid;gap:6px;justify-items:start;padding:6px max(10px,env(safe-area-inset-right,0px)) 0 max(10px,env(safe-area-inset-left,0px));pointer-events:none}
+.ph-msg>*{pointer-events:auto}
+.ph-note{font-size:12.5px;font-weight:500;line-height:1.45;background:rgba(18,24,26,.8);border-radius:10px;padding:5px 10px;max-width:100%}
+.ph-note.warn{background:rgba(173,97,54,.97)}
+.ph-note.hot{background:var(--accent-strong);justify-self:end}
+.ph-note.hot b{font-size:15px}
+.ph-note.cal{background:var(--accent-strong);width:100%;display:flex;gap:10px;align-items:center;padding:8px 8px 8px 12px;font-size:12.5px}
+.ph-note.cal b{display:block;font-size:15.5px;line-height:1.3}
+.ph-note.cal button{flex:none;margin-left:auto;min-height:44px;min-width:60px;border:1px solid rgba(255,255,255,.65);background:transparent;color:#fff;border-radius:999px;font-size:13.5px;padding:0 12px}
+.ph-cal{width:100%;background:rgba(18,24,26,.92);border-radius:14px;padding:10px;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ph-cal p{grid-column:1/-1;font-size:13px;opacity:.9}
+.ph-cal button{min-height:54px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.08);color:#fff;border-radius:10px;font-size:14px;font-weight:700;line-height:1.3;padding:6px 8px}
+.ph-cal button small{display:block;font-weight:400;font-size:11.5px;opacity:.85}
+.ph-cal button.rec{background:var(--accent-strong);border-color:transparent}
+.ph-cal button.on{outline:2px solid #fff}
+.ph-ctl{position:relative;z-index:3;margin-top:auto;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:4px;padding:6px max(8px,env(safe-area-inset-right,0px)) 24px max(8px,env(safe-area-inset-left,0px));pointer-events:none}
+.ph-ctl>*{pointer-events:auto}
+.ph-views{justify-self:start;display:flex;background:rgba(18,24,26,.74);border-radius:999px}
+.ph-views button{min-width:44px;min-height:44px;border:0;background:transparent;color:#fff;border-radius:999px;font-size:13px;font-weight:500;padding:0 3px;white-space:nowrap}
+.ph-views button.on{background:#fff;color:#1F2A33;font-weight:700}
+.ph-rot{justify-self:end;display:flex;gap:6px}
+.ph-rot button{width:46px;height:46px;border-radius:50%;border:0;background:rgba(18,24,26,.74);color:#fff;font-size:21px;line-height:1;padding:0}
+.ph .shutter{position:static;transform:none;width:68px;height:68px;border-width:4px;grid-column:2}
+.ph .shutter i{width:52px;height:52px}
+.ph-sheet{position:relative;z-index:4;flex:none;margin-top:-16px;background:var(--surface);color:var(--ink);border-radius:18px 18px 0 0;box-shadow:0 -8px 30px rgba(0,0,0,.38);padding:10px max(12px,env(safe-area-inset-right,0px)) max(10px,env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px));display:grid;gap:8px;grid-template-columns:minmax(0,1fr)}
+.ph-sw{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
+.ph-sw::-webkit-scrollbar{display:none}
+.ph-sw button{flex:1 1 0;min-width:104px;min-height:52px;display:grid;grid-template-columns:40px minmax(0,1fr);align-items:center;gap:6px;text-align:left;border:2px solid var(--line);background:var(--surface);color:var(--ink);border-radius:12px;padding:4px 6px 4px 4px;font-size:12px;line-height:1.25;font-weight:500}
+.ph-sw button.on{border-color:var(--green);background:var(--green-tint);font-weight:700}
+.ph-sw svg{border-radius:6px}
+.ph-sw small{display:block;font-size:11px;font-weight:700}
+.ph-sw .t-ok{color:var(--green-ink)}.ph-sw .t-warn{color:var(--warn)}.ph-sw .t-fail{color:var(--fail)}
+details.ph-calc{border:0;border-radius:0;padding:0}
+details.ph-calc summary{list-style:none;display:grid;grid-template-columns:auto auto minmax(0,1fr);align-items:center;gap:2px 8px;font-size:14px;font-weight:400;padding:0}
+details.ph-calc summary::-webkit-details-marker{display:none}
+details.ph-calc .verdict{margin:0;font-size:19px;white-space:nowrap}
+details.ph-calc .est{margin:0}
+.ph-more{justify-self:end;grid-column:3;font-size:13.5px;font-weight:700;color:var(--green-ink);border:1px solid var(--line);border-radius:999px;padding:0 14px;min-height:44px;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.ph-more::after{content:"";border:5px solid transparent;border-bottom-color:currentColor;margin-top:-5px}
+details.ph-calc[open] .ph-more::after{transform:rotate(180deg);margin-top:5px}
+.ph-key{grid-column:1/-1;font-size:12.5px;line-height:1.4;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ph-key b{color:var(--ink)}
+.ph-pop{position:absolute;left:8px;right:8px;bottom:calc(100% + 8px);max-height:min(56vh,440px);overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:12px;box-shadow:0 16px 50px rgba(0,0,0,.5);display:grid;gap:12px;cursor:auto}
+details.ph-calc .ph-pop .checks{margin-top:0}
+.ph-sheet .cta{margin:0;font-size:17px;padding:11px 14px;min-height:50px;box-shadow:0 4px 0 -1px color-mix(in srgb,var(--green) 55%,#000)}
+body.ph-on .toast{z-index:90;bottom:calc(var(--sheet,200px) + 84px)}
+@media (orientation:landscape) and (max-height:520px){
+  .ph{flex-direction:row}
+  .ph-sheet{margin:0;width:min(42vw,330px);border-radius:0;align-content:start;overflow:auto;padding-top:max(10px,env(safe-area-inset-top,0px))}
+  .ph-sw button{min-width:96px}
+  .ph-ctl{padding-bottom:8px}
+  .ph-pop{position:static;max-height:none;box-shadow:none}
+  body.ph-on .toast{bottom:16px}
+}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;animation-iteration-count:1!important;transition:none!important}}
+</style>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <filter id="g-grain" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.014 0.5" numOctaves="2" seed="4" result="n"/><feColorMatrix in="n" type="matrix" values="0 0 0 0 0.24  0 0 0 0 0.15  0 0 0 0 0.07  0 0 0 -0.95 0.63" result="g"/><feComposite in="g" in2="SourceAlpha" operator="in" result="gi"/><feBlend in="SourceGraphic" in2="gi" mode="multiply"/></filter>
+  <filter id="g-blur" x="-40%" y="-200%" width="180%" height="500%"><feGaussianBlur stdDeviation="2.2"/></filter>
+  <radialGradient id="g-studio" cx="50%" cy="42%" r="75%"><stop offset="0" stop-color="#F8F3EA"/><stop offset="1" stop-color="#E3DACA"/></radialGradient>
+</defs></svg>
+<div class="chrome" id="chrome">
+  <div class="wrap chrome-in">
+    <div class="brand">
+      <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><rect x="1" y="1" width="26" height="26" rx="7" fill="#2F6F5E"/><path d="M7 20V9h14v11" fill="none" stroke="#F7F3EC" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M11 20v-5h6v5" fill="none" stroke="#E0A27B" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      RoomFit AI <small>MVP 示範・第十七組</small>
+    </div>
+    <ol class="steps" id="steps" aria-label="Demo 導覽"></ol>
+    <details class="stepmenu" id="stepmenu"><summary id="steppill" aria-label="Demo 步驟選單"></summary><div class="stepmenu-list" id="stepmenu-list"></div></details>
+    <button class="reset" data-act="reset" aria-label="重設 Demo">重設<span> Demo</span></button>
+  </div>
+</div>
+<div id="app"></div>
+<div class="guide" id="guide"><div class="wrap guide-in">
+  <button class="btn" data-act="prev" id="prevBtn">上一步</button>
+  <p id="hint"></p>
+  <button class="btn primary" data-act="next" id="nextBtn">下一步</button>
+</div></div>
+<input type="file" id="roomfile" accept="image/*" hidden>
+<input type="file" id="prodfile" accept="image/png,image/jpeg,image/webp" hidden>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+<script>
+(function(){
+'use strict';
+/* ================= data ================= */
+var TONES={
+  oak:{a:'#D2AE7C',b:'#B38C58',c:'#E2C598'},
+  walnut:{a:'#6E4B37',b:'#4E3425',c:'#86604A'},
+  white:{a:'#EFEBE3',b:'#CFC8BA',c:'#FBF9F4'},
+  black:{a:'#3B3F42',b:'#25282A',c:'#565B5F'},
+  sage:{a:'#A3B4A1',b:'#7F937B',c:'#BCCAB9'}
+};
+var P=[
+ {id:'oak',name:'HIDA 淺橡木書桌 110',cat:'desk',noun:'桌',price:4980,w:110,d:60,h:74,pack:[116,66,14],ship:'flat',open:35,openKind:'抽屜',tone:'oak',draw:'desk',dr:1,blurb:'北海道橡木貼皮，單抽屜。小房間也放得下的 110 cm 寬。'},
+ {id:'walnut',name:'KURO 深胡桃木書桌 140',cat:'desk',noun:'桌',price:6480,w:140,d:70,h:75,pack:[146,76,16],ship:'flat',open:45,openKind:'抽屜',tone:'walnut',draw:'desk',dr:2,blurb:'140 cm 寬桌面可並排雙螢幕，雙抽屜附緩衝滑軌。'},
+ {id:'lift',name:'TACHI 電動升降桌 120',cat:'desk',noun:'桌',price:8900,w:120,d:60,h:72,pack:[126,72,22],ship:'flat',open:0,tone:'white',draw:'lift',blurb:'桌高 72–118 cm 無段調整，記憶三組高度。'},
+ {id:'ldesk',name:'KADO L 型轉角書桌 165',cat:'desk',noun:'桌',price:7980,w:165,d:110,h:75,pack:[172,80,18],ship:'flat',open:40,openKind:'抽屜',tone:'oak',draw:'ldesk',blurb:'轉角延伸桌面，適合有完整牆角的書房。'},
+ {id:'shelf5',name:'NAMI 五層開放層架 80',cat:'shelf',noun:'架',price:2480,w:80,d:35,h:180,pack:[186,42,12],ship:'flat',open:0,tone:'oak',draw:'shelf',blurb:'五層開放式，層板可承重 20 kg。'},
+ {id:'ladder',name:'SORA 鐵件靠牆層架 65',cat:'shelf',noun:'架',price:1980,w:65,d:38,h:170,pack:[176,44,10],ship:'flat',open:0,tone:'oak',frame:'black',draw:'shelf',blurb:'黑色鐵件框搭橡木層板，窄牆也能用。'},
+ {id:'bookcase',name:'MORI 雙排書櫃 158',cat:'shelf',noun:'櫃',price:5680,w:158,d:32,h:200,pack:[206,40,24],ship:'flat',open:0,tone:'white',draw:'bookcase',blurb:'整面牆的收納量，雙排十格。'},
+ {id:'drawer3',name:'HAKO 三抽收納櫃 80',cat:'cab',noun:'櫃',price:3680,w:80,d:45,h:85,pack:[86,51,91],ship:'whole',open:40,openKind:'抽屜',tone:'oak',draw:'drawers',blurb:'整件出貨免組裝，三層深抽屜。'},
+ {id:'tall',name:'TOBIRA 雙門高收納櫃 90',cat:'cab',noun:'櫃',price:6980,w:90,d:58,h:180,pack:[96,64,186],ship:'whole',open:45,openKind:'門片',tone:'sage',draw:'doors',blurb:'整件出貨免組裝，內附可調層板五片。'},
+ {id:'slim',name:'SUKIMA 縫隙收納櫃 40',cat:'cab',noun:'櫃',price:2280,w:40,d:40,h:120,pack:[126,46,14],ship:'flat',open:38,openKind:'門片',tone:'white',draw:'slim',blurb:'40 cm 寬，塞進牆角與家具之間的縫隙。'}
+];
+var CATS={all:'全部商品',desk:'書桌',shelf:'層架',cab:'收納櫃'};
+var STEPS=[
+ {id:'shop',t:'商品頁',hint:'<b>這是賣家自己的官網。</b>綠色的「在我家看看」按鈕與右下角浮動鈕，都是 RoomFit 外掛加上去的，賣家只貼了一行程式碼。'},
+ {id:'ar',t:'在我家看看',hint:'<b>一按就開鏡頭，真實商品以實際大小出現在家裡。</b>可拖曳、旋轉、切換正面與側面；尺寸鎖定公分，不能隨意放大。純疊圖在裝置上完成，沒有 AI 成本。'},
+ {id:'fit',t:'適配檢查',hint:'<b>判定全部是四則運算，不用生成式 AI。</b>深胡桃木桌放得下，但桌前只剩 52 cm，判定「偏緊」；淺橡木桌剩 62 cm。'},
+ {id:'snap',t:'拍照／比較',hint:'<b>把兩件候選各拍一張並排比較。</b>照片可以存下來給家人看，每張都帶著尺寸與適配結果。'},
+ {id:'checkout',t:'結帳',hint:'<b>選定後直接回到賣家的購物車。</b>適配紀錄跟著訂單走，這筆訂單記為 RoomFit 歸因訂單。'},
+ {id:'dashboard',t:'商家後台',hint:'<b>賣家看到安裝方式、用量與花費。</b>鏡頭疊圖與適配檢查零 AI 成本；只有「AI 光影融合」按秒計費，每次上限 20 秒。'}
+];
+var PASS=60, MINPASS=40, MARGIN=5, FX=33, USD_IMG=0.02, USD_SEC=0.02, LIVE_CAP=20, SP=0.3, CP=Math.sqrt(1-SP*SP);
+var PLANS={starter:{n:'Starter',fee:1990,img:150,live:0},growth:{n:'Growth',fee:4990,img:600,live:10},pro:{n:'Pro',fee:9990,img:1500,live:30}};
+var DAILY=[22,25,31,28,34,41,38,24,27,30,29,33,36,14];
+var SNIPPET='<script src="https://cdn.roomfit.ai/widget.js" data-store="muri-home"><\/script>';
+
+function sampleRoom(){return {kind:'sample',H:680,ppc:2.5,scanned:false,scale:'high',lines:{
+  wall:{a:{x:310,y:530},b:{x:710,y:530},conf:'high'},
+  door:{a:{x:730,y:300},b:{x:930,y:300},conf:'high'},
+  depth:{a:{x:800,y:530},b:{x:800,y:621.5},conf:'high'}}};}
+/* camera or uploaded photo: scale starts as a preset assumption and is marked 估計 until the shopper taps a reference */
+/* phone held upright: a rear camera sees about 2.1 m across at roughly 3 m from the wall, so start at 4.8 units per cm (still 估計) */
+function guessRoom(kind,ratio,src){var H=Math.round(1000/ratio),fy=Math.round(H*0.7),tall=kind==='cam'&&ratio<1&&phoneAR(),ppc=tall?4.8:3,wx=tall?60:140;return {kind:kind,src:src||'',H:H,ppc:ppc,scanned:false,scale:'low',lines:{
+  wall:{a:{x:wx,y:fy},b:{x:1000-wx,y:fy},conf:'low'},
+  depth:{a:{x:500,y:fy},b:{x:500,y:Math.min(H-12,fy+150*SP*ppc)},conf:'low'}}};}
+function fresh(){return {step:'shop',cat:'all',focus:'oak',favs:['oak','walnut'],room:sampleRoom(),cur:'walnut',pos:{},yaw:{},showLines:true,calib:null,calibOpen:false,camErr:'',camTried:false,
+  blend:{on:false,elapsed:0,ended:''},shots:[],flash:false,chosen:null,order:null,plan:'growth',usage:{img:0,liveSec:0,fit:0,cam:0},roi:{orders:80,ret:8,avoid:30},installed:{shopline:true},dashTop:''};}
+var S=fresh(), stream=null, blendTimer=null, scanTimer=null, justScanned=false, stageK=1, photoTarget=null, PHOTOS={};
+/* phone mode: narrow screens (and phones held sideways) get the full-screen camera layer; desktop never matches */
+var MQ_PHONE=window.matchMedia?window.matchMedia('(max-width:640px), (pointer:coarse) and (orientation:landscape) and (max-height:520px)'):null, MQ_COARSE=window.matchMedia?window.matchMedia('(pointer:coarse)'):null;
+function phoneAR(){return !!(MQ_PHONE&&MQ_PHONE.matches);}
+function coarse(){return !!(MQ_COARSE&&MQ_COARSE.matches);}
+
+/* ================= helpers ================= */
+function $(id){return document.getElementById(id);}
+function nt(n){return 'NT$'+Math.round(n).toLocaleString('en-US');}
+function num(n){return Number(n).toLocaleString('en-US');}
+function byId(id){for(var i=0;i<P.length;i++)if(P[i].id===id)return P[i];return P[0];}
+function r1(n){return Math.round(n*10)/10;}
+function fmt(n){return String(r1(n)).replace('-','−');}
+function dims(p){return p.w+' × '+p.d+' × '+p.h+' cm';}
+function packTxt(p){return p.pack[0]+' × '+p.pack[1]+' × '+p.pack[2]+' cm';}
+function shipTxt(p){return p.ship==='whole'?'整件出貨，免組裝':'平板包裝，需自行組裝';}
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+var ICON={
+ ok:'<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M2.5 7.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+ warn:'<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M7 2.2v6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><circle cx="7" cy="11.4" r="1.4" fill="currentColor"/></svg>',
+ fail:'<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M3 3l8 8M11 3l-8 8" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>',
+ heart:'<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 13.6S2 10 2 6.1A3.1 3.1 0 018 4.6a3.1 3.1 0 016 1.5C14 10 8 13.6 8 13.6z" fill="currentColor"/></svg>',
+ calc:'<svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><rect x="2.5" y="1.5" width="13" height="15" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5.5 5h7M6 9h.01M9 9h.01M12 9h.01M6 12.5h.01M9 12.5h.01M12 12.5h.01" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
+ cam:'<svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><path d="M2.5 6.5h3l1.4-2h6.2l1.4 2h3v9.5h-15z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="10" cy="11" r="3.1" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>',
+ lock:'<svg width="11" height="12" viewBox="0 0 11 12" aria-hidden="true"><rect x="1" y="5" width="9" height="6.4" rx="1.4" fill="currentColor"/><path d="M3 5V3.6a2.5 2.5 0 015 0V5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>',
+ logo:'<svg width="20" height="20" viewBox="0 0 28 28" aria-hidden="true"><rect x="1" y="1" width="26" height="26" rx="7" fill="#fff"/><path d="M7 20V9h14v11" fill="none" stroke="#2F6F5E" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M11 20v-5h6v5" fill="none" stroke="#C8794A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+};
+var STXT={ok:'放得下',warn:'偏緊',fail:'放不下'}, SCOL={ok:'#2F6F5E',warn:'#B98900',fail:'#B03A2E'};
+function pill(s,txt){return '<span class="pill s-'+s+'">'+ICON[s]+(txt||STXT[s])+'</span>';}
+function big(ic){return ic.replace('width="14" height="14"','width="20" height="20"');}
+function toast(t){var el=$('toast');el.textContent=t;el.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(function(){el.hidden=true;},2600);}
+
+/* ================= product models: boxes in cm, drawn as a shaded 3/4 view at any yaw ================= */
+function boxes(p){
+  var t=TONES[p.tone],K=TONES.black,w=p.w,h=p.h,d=p.d,a=[],i,j;
+  function B(x,y,z,ww,hh,dd,c,o){a.push({x:x,y:y,z:z,w:ww,h:hh,d:dd,c:c,o:o||0});}
+  function post(x,z,sx,sz,c,ys){for(var q=0;q<ys.length-1;q++)B(x,ys[q],z,sx,ys[q+1]-ys[q],sz,c);}
+  var BK=['#2F6F5E','#C8794A','#E6D9BF','#7A8C99','#B9534A','#F1E9DA','#4A5A66','#D9B65C'];
+  function items(x0,y,z0,width,maxH,depth,seed){var x=x0,k=seed*7+3;function rnd(){k=(k*73+41)%101;return k/101;}
+    while(x<x0+width-5){var bw=3+rnd()*4,bh=maxH*(0.55+rnd()*0.4);if(rnd()<0.22){x+=6+rnd()*8;continue;}B(x,y,z0,bw,bh,depth,BK[Math.floor(rnd()*BK.length)]);x+=bw+0.3;}}
+  if(p.draw==='desk'){
+    var T=3.2,L=5;
+    B(4,0,4,L,h-T,L,t.b);B(w-4-L,0,4,L,h-T,L,t.b);B(4,0,d-4-L,L,h-T,L,t.b);B(w-4-L,0,d-4-L,L,h-T,L,t.b);
+    B(9,h-T-9,5,w-18,6,2.2,t.b);B(5,h-T-9,9,2.2,6,d-18,t.b);B(w-7.2,h-T-9,9,2.2,6,d-18,t.b);
+    var dw=p.dr===2?44:40,x0=w-9-dw*p.dr;
+    for(i=0;i<p.dr;i++){B(x0+i*dw,h-T-13,d-50,dw-0.8,13,46,t.a);B(x0+i*dw+1,h-T-12,d-4,dw-2.8,11,0.9,t.c);B(x0+i*dw+dw/2-6,h-T-7.4,d-3.1,12,1.6,1.4,t.b);}
+    B(0,h-T,0,w,T,d,t.c,200);
+  }else if(p.draw==='lift'){
+    var T2=3;
+    B(14,0,6,12,3,d-12,K.b);B(w-26,0,6,12,3,d-12,K.b);
+    B(17,3,d/2-4,6,h-T2-8,8,K.a);B(w-23,3,d/2-4,6,h-T2-8,8,K.a);
+    B(17,h-T2-5,d/2-3,w-34,5,6,K.b);B(w-26,h-T2-2.4,d-2.5,12,2.4,3,K.b);
+    B(0,h-T2,0,w,T2,d,t.c,200);
+  }else if(p.draw==='ldesk'){
+    var T3=3.2,hh=h-T3;
+    B(3,0,d-52,52,hh,50,t.a);B(4.5,hh/2+1,d-2,49,hh/2-3,0.9,t.c);B(4.5,2,d-2,49,hh/2-3,0.9,t.c);
+    B(23,hh*0.75,d-1.1,12,1.6,1.4,t.b);B(23,hh*0.27,d-1.1,12,1.6,1.4,t.b);
+    B(4,0,4,5,hh,5,t.b);B(w-9,0,4,5,hh,5,t.b);B(w-9,0,51,5,hh,5,t.b);B(9,hh-9,5,w-18,6,2.2,t.b);
+    B(0,hh,0,w,T3,60,t.c,200);B(0,hh,60,58,T3,d-60,t.c,200);
+  }else if(p.draw==='shelf'){
+    var f=p.frame?K:t,s=p.frame?2.2:3,n=5,ys=[0],gap=(h-6-2.6)/(n-1);
+    for(i=0;i<n;i++)ys.push(6+i*gap);ys.push(h);
+    post(0,0,s,s,f.b,ys);post(w-s,0,s,s,f.b,ys);post(0,d-s,s,s,f.b,ys);post(w-s,d-s,s,s,f.b,ys);
+    for(i=0;i<n;i++){var y=6+i*gap;B(s,y,0,w-2*s,2.6,d,t.a);if(i<n-1){if(i%2===1)items(s+3,y+2.6,d*0.25,w*0.55,gap*0.62,d*0.55,i+p.w);else{B(w-s-26,y+2.6,d*0.2,20,13,d*0.6,'#E6D9BF');B(s+6,y+2.6,d*0.3,9,gap*0.5,9,'#7F937B');}}}
+  }else if(p.draw==='bookcase'){
+    var rows=5,rg=(h-8-2.5)/rows,ys2=[8];for(i=1;i<=rows;i++)ys2.push(8+i*rg);ys2.push(h);
+    B(1,0,1,w-2,8,d-2,t.b);B(2.5,8,0,w-5,h-8,1,'#D6CEC0',-300);
+    post(0,0,2.5,d,t.a,ys2);post(w-2.5,0,2.5,d,t.a,ys2);post(w/2-1.25,1,2.5,d-1,t.a,ys2);
+    for(i=0;i<=rows;i++){var yy=8+i*rg;B(2.5,yy,1,w-5,2.5,d-1,i===rows?t.c:t.a,i===rows?200:0);
+      if(i<rows){items(5,yy+2.5,d*0.2,w/2-10,rg*0.74,d*0.62,i+1);items(w/2+4,yy+2.5,d*0.2,w/2-10,rg*0.74,d*0.62,i+11);}}
+  }else if(p.draw==='drawers'){
+    B(4,0,4,4.5,10,4.5,t.b);B(w-8.5,0,4,4.5,10,4.5,t.b);B(4,0,d-8.5,4.5,10,4.5,t.b);B(w-8.5,0,d-8.5,4.5,10,4.5,t.b);
+    B(0,10,0,w,h-12.5,d,t.a);var dh=(h-12.5-4)/3;
+    for(i=0;i<3;i++){B(2.5,12+i*dh,d,w-5,dh-1.6,1.2,t.c);B(w/2-8,12+i*dh+dh/2-1.4,d+1.2,16,1.8,1.5,t.b);}
+    B(-1,h-2.5,-0.5,w+2,2.5,d+1.5,t.c,200);
+  }else if(p.draw==='doors'){
+    B(3,0,3,w-6,7,d-6,'#5F6F62');B(0,7,0,w,h-7,d,t.b);
+    for(j=0;j<2;j++){var dx=j?w/2+0.6:1.2;B(dx,8.5,d,w/2-1.8,h-10,1.8,t.a);B(dx+4,13,d+1.8,w/2-9.8,h-19,0.5,t.c);}
+    B(w/2-4,h*0.45,d+1.8,1.6,16,1.6,'#3F4E46');B(w/2+2.4,h*0.45,d+1.8,1.6,16,1.6,'#3F4E46');
+  }else if(p.draw==='slim'){
+    B(2,0,2,w-4,6,d-4,'#B9B2A4');B(0,6,0,w,h-6,d,t.b);
+    B(1.5,h-27,d,w-3,25,1.6,t.a);B(1.5,7.5,d,w-3,h-36,1.6,t.a);
+    B(w/2-6,h-15,d+1.6,12,1.6,1.4,'#9A9284');B(w-8,h*0.5,d+1.6,1.6,14,1.4,'#9A9284');
+  }
+  return a;
+}
+function shade(hex,f){var n=parseInt(hex.slice(1),16),r=Math.min(255,Math.round((n>>16)*f)),g=Math.min(255,Math.round(((n>>8)&255)*f)),b=Math.min(255,Math.round((n&255)*f));return 'rgb('+r+','+g+','+b+')';}
+var PCACHE={};
+function project(p,yawDeg){
+  var key=p.id+'|'+Math.round(yawDeg);if(PCACHE[key])return PCACHE[key];
+  var th=yawDeg*Math.PI/180,c=Math.cos(th),s=Math.sin(th),cx=p.w/2,cz=p.d/2,bx=boxes(p),out=[],x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
+  var LX=-0.5,LY=0.8,LZ=0.33;
+  function pt(x,y,z){var X=(x-cx)*c+(z-cz)*s,Z=-(x-cx)*s+(z-cz)*c,Y=-y*CP+Z*SP;if(X<x0)x0=X;if(X>x1)x1=X;if(Y<y0)y0=Y;if(Y>y1)y1=Y;return r1(X)+','+r1(Y);}
+  function lit(nx,ny,nz){var v=Math.max(0,nx*LX+ny*LY+nz*LZ);return (0.56+0.44*v)/0.912;}
+  for(var i=0;i<bx.length;i++){var b=bx[i],mx=b.x+b.w/2-cx,mz=b.z+b.d/2-cz;b.dep=(-mx*s+mz*c)*CP+(b.y+b.h/2)*SP+b.o;}
+  bx.sort(function(a,b){return a.dep-b.dep;});
+  for(i=0;i<bx.length;i++){var q=bx[i],X0=q.x,X1=q.x+q.w,Y0=q.y,Y1=q.y+q.h,Z0=q.z,Z1=q.z+q.d,st=shade(q.c,0.7);
+    function face(pts,f){out.push('<polygon points="'+pts.join(' ')+'" fill="'+shade(q.c,f)+'" stroke="'+st+'" stroke-width=".3" stroke-linejoin="round"/>');}
+    if(c<-0.001)face([pt(X0,Y0,Z0),pt(X1,Y0,Z0),pt(X1,Y1,Z0),pt(X0,Y1,Z0)],lit(-s,0,-c));
+    if(s>0.001)face([pt(X0,Y0,Z0),pt(X0,Y0,Z1),pt(X0,Y1,Z1),pt(X0,Y1,Z0)],lit(-c,0,s));
+    if(s<-0.001)face([pt(X1,Y0,Z0),pt(X1,Y0,Z1),pt(X1,Y1,Z1),pt(X1,Y1,Z0)],lit(c,0,-s));
+    if(c>0.001)face([pt(X0,Y0,Z1),pt(X1,Y0,Z1),pt(X1,Y1,Z1),pt(X0,Y1,Z1)],lit(s,0,c));
+    face([pt(X0,Y1,Z0),pt(X1,Y1,Z0),pt(X1,Y1,Z1),pt(X0,Y1,Z1)],lit(0,1,0));
+  }
+  var foot=[pt(0,0,0),pt(p.w,0,0),pt(p.w,0,p.d),pt(0,0,p.d)].join(' ');
+  return PCACHE[key]={svg:out.join(''),x0:x0,x1:x1,y0:y0,y1:y1,foot:foot};
+}
+/* seller-uploaded cutout replaces the drawn model everywhere; sized to the model's bounding height */
+function photoBox(p,pr){var ph=PHOTOS[p.id],hgt=pr.y1-pr.y0,wid=hgt*ph.ar;return {x:-wid/2,y:pr.y1-hgt,w:wid,h:hgt};}
+function thumb(p){
+  var pr=project(p,-28),ph=PHOTOS[p.id],bw=pr.x1-pr.x0,bh=pr.y1-pr.y0,Sx=Math.max(bw,bh)*1.28,ox=Sx/2-(pr.x0+pr.x1)/2,oy=Sx*0.9-pr.y1,body;
+  if(ph){var b=photoBox(p,pr);body='<ellipse cx="0" cy="'+r1(pr.y1-2)+'" rx="'+r1(b.w*0.46)+'" ry="'+r1(Sx*0.022)+'" fill="#3b2d1c" opacity=".3" filter="url(#g-blur)"/><image href="'+ph.src+'" x="'+r1(b.x)+'" y="'+r1(b.y)+'" width="'+r1(b.w)+'" height="'+r1(b.h)+'" preserveAspectRatio="xMidYMax meet"/>';}
+  else body='<polygon points="'+pr.foot+'" fill="#3b2d1c" opacity=".34" filter="url(#g-blur)" transform="translate(1.5,1.5)"/><g filter="url(#g-grain)">'+pr.svg+'</g>';
+  return '<svg class="photo" viewBox="0 0 '+r1(Sx)+' '+r1(Sx)+'" role="img" aria-label="'+p.name+'"><rect width="'+r1(Sx)+'" height="'+r1(Sx)+'" fill="url(#g-studio)"/><g transform="translate('+r1(ox)+','+r1(oy)+')">'+body+'</g></svg>';
+}
+
+/* ================= measurement + fit arithmetic ================= */
+function depthK(){return SP*S.room.ppc;}
+function lineCm(key){var L=S.room.lines[key];if(!L)return 80;var d=Math.hypot(L.b.x-L.a.x,L.b.y-L.a.y);return Math.round(d/(key==='depth'?depthK():S.room.ppc));}
+function lineConf(key){var L=S.room.lines[key];if(!L)return 'low';if(L.conf==='high')return 'high';return (L.conf==='manual'&&(S.room.scale!=='low'||key==='door'))?'manual':'low';}
+function meas(){var o={},ks=['wall','door','depth'];for(var i=0;i<3;i++)o[ks[i]]={v:lineCm(ks[i]),conf:lineConf(ks[i]),has:!!S.room.lines[ks[i]]};return o;}
+function worst(a,b){var r={ok:0,warn:1,fail:2};return r[a]>=r[b]?a:b;}
+/* Pure arithmetic on catalog sizes vs measured values. No generative AI involved. */
+function fitCheck(p,m){
+  var c=[],W=m.wall.v,D=m.depth.v,Dr=m.door.v,gap=W-p.w,each=gap/2,aisle=D-p.d,n=p.noun,f;
+  f='牆寬 '+W+' − '+n+'寬 '+p.w+' = '+fmt(gap)+' cm';
+  if(gap<0)c.push({k:'寬度',s:'fail',f:f,n:'超出牆面 '+fmt(-gap)+' cm，放不進去。',est:m.wall.conf==='low'});
+  else if(gap<MARGIN)c.push({k:'寬度',s:'warn',f:f,n:'左右各剩 '+fmt(each)+' cm，幾乎貼齊。建議至少留 '+MARGIN+' cm 給踢腳板與量測誤差。',est:m.wall.conf==='low'});
+  else c.push({k:'寬度',s:'ok',f:f,n:'置中擺放，左右各剩 '+fmt(each)+' cm。',est:m.wall.conf==='low'});
+  f='可用深度 '+D+' − '+n+'深 '+p.d+' = '+fmt(aisle)+' cm';
+  var front=p.cat==='desk'?'桌前':'前方走道';
+  if(aisle<MINPASS)c.push({k:'深度與走道',s:'fail',f:f,n:aisle<0?'深度超出 '+fmt(-aisle)+' cm。':front+'僅剩 '+fmt(aisle)+' cm，低於側身通過所需的 '+MINPASS+' cm。',est:m.depth.conf==='low'});
+  else if(aisle<PASS)c.push({k:'深度與走道',s:'warn',f:f,n:front+'僅剩 '+fmt(aisle)+' cm，低於建議的 '+PASS+' cm'+(p.cat==='desk'?'（坐下與通行）。':'（通行）。'),est:m.depth.conf==='low'});
+  else c.push({k:'深度與走道',s:'ok',f:f,n:front+'剩 '+fmt(aisle)+' cm，達到建議的 '+PASS+' cm。',est:m.depth.conf==='low'});
+  if(p.open){var verb=p.openKind==='抽屜'?'拉開':'打開';
+    if(aisle>=p.open)c.push({k:p.openKind+'開啟空間',s:'ok',f:p.openKind+verb+'需 '+p.open+' cm ≤ '+front+' '+fmt(aisle)+' cm',n:'可以完全開啟，還多 '+fmt(aisle-p.open)+' cm。',est:m.depth.conf==='low'});
+    else c.push({k:p.openKind+'開啟空間',s:'fail',f:p.openKind+verb+'需 '+p.open+' cm > '+front+' '+fmt(Math.max(aisle,0))+' cm',n:'無法完全開啟，少 '+fmt(p.open-Math.max(aisle,0))+' cm。',est:m.depth.conf==='low'});}
+  var mn=Math.min.apply(null,p.pack),room=Dr-mn,pk=p.ship==='whole'?'整件包裝':'平板包裝',dn=m.door.has?'':'（未量到門，以常見房門 80 cm 推算）';
+  if(room<0)c.push({k:'搬運進門',s:'fail',f:pk+'最短邊 '+mn+' cm > 門寬 '+Dr+' cm',n:'過不了門，差 '+fmt(-room)+' cm。請洽商家確認能否拆件配送。'+dn,est:m.door.conf==='low'});
+  else if(room<MARGIN)c.push({k:'搬運進門',s:'warn',f:pk+'最短邊 '+mn+' cm < 門寬 '+Dr+' cm',n:'只多 '+fmt(room)+' cm，搬運時可能需要拆門板。'+dn,est:m.door.conf==='low'});
+  else c.push({k:'搬運進門',s:'ok',f:pk+'最短邊 '+mn+' cm < 門寬 '+Dr+' cm',n:'可搬入，餘裕 '+fmt(room)+' cm。'+dn,est:m.door.conf==='low'});
+  var s='ok',est=false,i;for(i=0;i<c.length;i++){s=worst(s,c[i].s);est=est||c[i].est;}
+  var key=c[0];for(i=0;i<c.length;i++)if(c[i].s===s&&(s!=='ok'||i===1)){key=c[i];break;}
+  return {s:s,est:est,checks:c,gap:gap,aisle:aisle,key:key};
+}
+function checksHTML(res){var s='<ul class="checks">';for(var j=0;j<res.checks.length;j++){var c=res.checks[j];
+  s+='<li><span class="ic s-'+c.s+'">'+ICON[c.s]+'</span><div><b class="k">'+c.k+(c.est?'<span class="est">估計</span>':'')+'</b><span class="math">'+c.f+'</span><br><span class="muted">'+c.n+'</span></div></li>';}
+  return s+'</ul>';}
+function planSVG(p,m,res){
+  var W=m.wall.v,D=m.depth.v,pad=16,vw=Math.max(W,p.w)+pad*2,vh=Math.max(D,p.d)+pad+22,x=(W-p.w)/2;
+  var col={ok:'#2F6F5E',warn:'#C99A1A',fail:'#B03A2E'}[res.s],a=D-p.d,s='';
+  s+='<svg class="plan" viewBox="'+(-pad-Math.max(0,(p.w-W)/2))+' -10 '+vw+' '+vh+'" role="img" aria-label="俯視示意圖">';
+  s+='<rect x="0" y="0" width="'+W+'" height="'+D+'" fill="#FFFDF9"/>';
+  s+='<rect x="0" y="'+D+'" width="'+W+'" height="9" fill="#B9C4BD"/><text x="'+W/2+'" y="'+(D+19)+'" text-anchor="middle" font-size="8.5" fill="#55616B">對面家具</text>';
+  s+='<rect x="-3" y="-6" width="'+(W+6)+'" height="6" fill="#1F2A33"/>';
+  if(p.open&&a>0)s+='<rect x="'+x+'" y="'+p.d+'" width="'+p.w+'" height="'+Math.min(p.open,Math.max(a,0))+'" fill="'+col+'" opacity=".18"/><rect x="'+x+'" y="'+p.d+'" width="'+p.w+'" height="'+p.open+'" fill="none" stroke="'+col+'" stroke-width="1" stroke-dasharray="3 2.5"/>';
+  s+='<rect x="'+x+'" y="0" width="'+p.w+'" height="'+p.d+'" fill="'+col+'" opacity=".88" rx="1.5"/>';
+  s+='<text x="'+W/2+'" y="'+(p.d/2+3.5)+'" text-anchor="middle" font-size="10" font-weight="700" fill="#fff">'+p.w+' × '+p.d+'</text>';
+  if(a>4){var ax=Math.min(W-7,x+p.w+(W-x-p.w)/2);if(W-x-p.w<12)ax=x+p.w-10;
+    s+='<path d="M'+ax+' '+(p.d+1.5)+'V'+(D-1.5)+'M'+(ax-3)+' '+(p.d+1.5)+'h6M'+(ax-3)+' '+(D-1.5)+'h6" stroke="#1F2A33" stroke-width="1.2" fill="none"/>';
+    s+='<rect x="'+(ax-11)+'" y="'+(p.d+a/2-6.5)+'" width="22" height="13" rx="3" fill="#1F2A33"/><text x="'+ax+'" y="'+(p.d+a/2+3.4)+'" text-anchor="middle" font-size="9" font-weight="700" fill="#fff">'+fmt(a)+'</text>';}
+  return s+'</svg>';
+}
+
+/* ================= the in-home view: room layer + product at true scale ================= */
+function sampleRoomSVG(){
+  var s='<defs><linearGradient id="wl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F1EBE0"/><stop offset="1" stop-color="#E3DACB"/></linearGradient>'+
+   '<linearGradient id="fl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#C2A078"/><stop offset="1" stop-color="#D3B48C"/></linearGradient>'+
+   '<linearGradient id="bed" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#C9D3CB"/><stop offset="1" stop-color="#AAB8AE"/></linearGradient></defs>';
+  s+='<rect width="1000" height="680" fill="url(#wl)"/><polygon points="0,0 310,0 310,530 0,648" fill="#D9D0C0"/>';
+  s+='<polygon points="400,40 640,70 600,420 380,380" fill="#FFF7E2" opacity=".42"/><polygon points="310,530 1000,530 1000,680 0,680 0,648" fill="url(#fl)"/>';
+  var xs=[140,220,300,380,460,540,620,700,780,860,940];
+  for(var i=0;i<xs.length;i++){var x=xs[i]+50,xb=x+(x-520)*0.95;s+='<line x1="'+x+'" y1="530" x2="'+r1(xb)+'" y2="680" stroke="#8E6E48" stroke-width="1.2" opacity=".32"/>';}
+  s+='<polygon points="310,530 310,516 0,630 0,648" fill="#EFE9DE"/><rect x="310" y="516" width="410" height="14" fill="#F6F1E8"/><rect x="940" y="516" width="60" height="14" fill="#F6F1E8"/>';
+  s+='<rect x="720" y="18" width="220" height="512" fill="#F7F2E9"/><rect x="730" y="28" width="200" height="502" fill="#D5C9B5"/>';
+  s+='<rect x="748" y="50" width="164" height="200" rx="2" fill="none" stroke="#C3B59D" stroke-width="3"/><rect x="748" y="272" width="164" height="232" rx="2" fill="none" stroke="#C3B59D" stroke-width="3"/>';
+  s+='<rect x="744" y="282" width="8" height="34" rx="4" fill="#8B8478"/><rect x="962" y="318" width="16" height="24" rx="3" fill="#FBF8F2" stroke="#CFC6B6"/><line x1="310" y1="0" x2="310" y2="530" stroke="#C7BDAB" stroke-width="2"/>';
+  s+='<path d="M168 560c-30-60-10-120 6-150M176 560c10-70 40-110 62-128M172 560c-4-80-2-130 6-176M170 560c-40-40-70-52-96-56M178 560c30-44 62-62 92-70" stroke="#4E7C62" stroke-width="7" fill="none" stroke-linecap="round"/>';
+  s+='<path d="M140 556h68l-9 64h-50z" fill="#C8794A"/><rect x="136" y="550" width="76" height="12" rx="3" fill="#B5683C"/>';
+  s+='<path d="M300 621.5H1000V680H262z" fill="url(#bed)"/><path d="M300 621.5H1000v9H293z" fill="#E4EAE4"/><path d="M640 632c80 10 200 6 360-4v52H600z" fill="#97A89C" opacity=".55"/>';
+  return s;
+}
+function roomBG(){var r=S.room;return r.kind==='sample'?sampleRoomSVG():r.kind==='upload'?'<image href="'+r.src+'" x="0" y="0" width="1000" height="'+r.H+'" preserveAspectRatio="xMidYMid slice"/>':'';}
+function stageDefs(){return '<defs><filter id="s-b6" x="-40%" y="-300%" width="180%" height="700%"><feGaussianBlur stdDeviation="5"/></filter><filter id="s-b14" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="14"/></filter>'+
+  '<filter id="s-grain" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.014 0.5" numOctaves="2" seed="4" result="n"/><feColorMatrix in="n" type="matrix" values="0 0 0 0 0.24  0 0 0 0 0.15  0 0 0 0 0.07  0 0 0 -0.95 0.63" result="g"/><feComposite in="g" in2="SourceAlpha" operator="in" result="gi"/><feBlend in="SourceGraphic" in2="gi" mode="multiply"/></filter>'+
+  '<linearGradient id="s-lite" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".5"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".28"/></linearGradient>'+
+  '<linearGradient id="scang" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2F6F5E" stop-opacity="0"/><stop offset=".85" stop-color="#2F6F5E" stop-opacity=".35"/><stop offset="1" stop-color="#BFE6DA" stop-opacity=".95"/></linearGradient></defs>';}
+function tw(t,fs){var n=0;for(var i=0;i<t.length;i++)n+=t.charCodeAt(i)>255?1:0.58;return n*fs;}
+function label(x,y,t,bg,fg,fs,k){k=k||stageK;fs=(fs||15)*k;var w=tw(t,fs)+fs*1.1,h=fs*1.7,H=S.room.H;x=Math.max(w/2+4,Math.min(1000-w/2-4,x));y=Math.max(h/2+4,Math.min(H-h/2-4,y));
+  return '<rect x="'+r1(x-w/2)+'" y="'+r1(y-h/2)+'" width="'+r1(w)+'" height="'+r1(h)+'" rx="'+r1(h/2)+'" fill="'+bg+'"/><text x="'+r1(x)+'" y="'+r1(y+fs*0.36)+'" text-anchor="middle" font-family="Noto Sans TC,Microsoft JhengHei,PingFang TC,sans-serif" font-weight="700" font-size="'+r1(fs)+'" fill="'+(fg||'#fff')+'">'+t+'</text>';}
+var LCOL={wall:'#2F6F5E',door:'#AD6136',depth:'#1F2A33'}, LNAME={wall:'牆面寬',door:'門寬',depth:'可用深度'};
+function dimLine(key,drag,k){
+  var L=S.room.lines[key];if(!L)return '';k=k||stageK;
+  var c=LCOL[key],a=L.a,b=L.b,sw=2.6*k,low=lineConf(key)==='low',dash=low?' stroke-dasharray="'+10*k+' '+6*k+'"':'';
+  var dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy)||1,nx=-dy/len*8*k,ny=dx/len*8*k,s='';
+  s+='<line x1="'+a.x+'" y1="'+a.y+'" x2="'+b.x+'" y2="'+b.y+'" stroke="#fff" stroke-width="'+(sw+3)+'" opacity=".8" stroke-linecap="round"/>';
+  s+='<line x1="'+a.x+'" y1="'+a.y+'" x2="'+b.x+'" y2="'+b.y+'" stroke="'+c+'" stroke-width="'+sw+'"'+dash+' stroke-linecap="round"/>';
+  var ends=[['a',a],['b',b]];
+  for(var i=0;i<2;i++){var e=ends[i][1];
+    s+='<line x1="'+r1(e.x-nx)+'" y1="'+r1(e.y-ny)+'" x2="'+r1(e.x+nx)+'" y2="'+r1(e.y+ny)+'" stroke="'+c+'" stroke-width="'+sw+'" stroke-linecap="round"/>';
+    if(drag)s+='<g data-drag="pt:'+key+':'+ends[i][0]+'" data-nocap="1"><circle cx="'+e.x+'" cy="'+e.y+'" r="'+(coarse()?28:22)*k+'" fill="transparent"/><circle cx="'+e.x+'" cy="'+e.y+'" r="'+(coarse()?8.5:6.5)*k+'" fill="#fff" stroke="'+c+'" stroke-width="'+sw+'"/></g>';}
+  var txt=LNAME[key]+' '+lineCm(key)+' cm'+(low?'（估計）':''),off=key==='depth'?{x:tw(txt,13*k)/2+20*k,y:8*k}:key==='wall'?{x:-len/2-tw(txt,13*k)/2-22*k,y:0}:{x:0,y:-20*k};
+  return s+label((a.x+b.x)/2+off.x,(a.y+b.y)/2+off.y,txt,c,null,13,k);
+}
+function wallY(){var L=S.room.lines.wall;return (L.a.y+L.b.y)/2;}
+function getYaw(p){return S.yaw[p.id]==null?0:S.yaw[p.id];}
+function homePos(p){var L=S.room.lines.wall;return {x:(L.a.x+L.b.x)/2,y:wallY()+p.d/2*SP*S.room.ppc};}
+function getPos(p){if(!S.pos[p.id])S.pos[p.id]=homePos(p);return S.pos[p.id];}
+function gaps(p){var r=S.room,L=r.lines.wall,pos=getPos(p),pr=project(p,getYaw(p)),wl=Math.min(L.a.x,L.b.x),wr=Math.max(L.a.x,L.b.x);
+  return {l:Math.round((pos.x+pr.x0*r.ppc-wl)/r.ppc),r:Math.round((wr-(pos.x+pr.x1*r.ppc))/r.ppc)};}
+/* product + shadows + tags, in stage units. o: {k, drag, tags, ai, home} */
+function productMarkup(p,o){
+  var r=S.room,ppc=r.ppc,yaw=o.home?0:getYaw(p),pr=project(p,yaw),pos=o.home?homePos(p):getPos(p),k=o.k||stageK,ph=PHOTOS[p.id],s='',tr='translate('+r1(pos.x)+','+r1(pos.y)+') scale('+ppc+')';
+  var top=pos.y+pr.y0*ppc,xl=pos.x+pr.x0*ppc,xr=pos.x+pr.x1*ppc,res=fitCheck(p,meas());
+  if(o.ai)s+='<polygon points="'+pr.foot+'" transform="translate('+r1(pos.x+10)+','+r1(pos.y-6)+') scale('+ppc*1.04+')" fill="#20160c" opacity=".22" filter="url(#s-b14)"/>';
+  s+='<polygon points="'+pr.foot+'" transform="'+tr+' translate(1.4,1.2)" fill="#20160c" opacity="'+(o.ai?'.5':'.36')+'" filter="url(#s-b6)"/>';
+  var inner;
+  if(ph){var b=photoBox(p,pr);inner='<image href="'+ph.src+'" x="'+r1(b.x)+'" y="'+r1(b.y)+'" width="'+r1(b.w)+'" height="'+r1(b.h)+'" preserveAspectRatio="xMidYMax meet"'+(yaw>45||yaw<-45?' transform="scale(-1,1)"':'')+'/>';}
+  else inner='<g'+(o.fast?'':' filter="url(#s-grain)"')+'>'+pr.svg+'</g>';
+  s+='<g'+(o.drag?' data-drag="furn"':'')+(o.ai?' style="filter:saturate(.86) brightness(.95) sepia(.14)"':'')+'><g transform="'+tr+'">'+inner+'</g>'+
+     (o.ai?'<rect x="'+r1(xl)+'" y="'+r1(top)+'" width="'+r1(xr-xl)+'" height="'+r1(pos.y+pr.y1*ppc-top)+'" fill="url(#s-lite)" style="mix-blend-mode:soft-light" pointer-events="none"/>':'')+'</g>';
+  if(o.tags!==false){
+    var ty=top-22*k,cx=(xl+xr)/2;
+    s+='<g pointer-events="none">'+label(cx,ty-30*k,STXT[res.s]+(res.est?'（估計）':''),SCOL[res.s],null,15,k)+label(cx,ty,p.w+' × '+p.d+' × '+p.h+' cm・實際尺寸',  '#1F2A33',null,13,k)+'</g>';
+  }
+  if(o.gaps){var g=gaps(p),L=r.lines.wall,wl=Math.min(L.a.x,L.b.x),wr=Math.max(L.a.x,L.b.x),gy=wallY()-16*k;
+    s+='<g pointer-events="none">'+(xl-wl>50*k||g.l<0?label((wl+xl)/2,gy,g.l<0?'超出 '+(-g.l)+' cm':'左 '+g.l+' cm',g.l<0?'#B03A2E':'#2F6F5E',null,12,k):'')+(wr-xr>50*k||g.r<0?label((wr+xr)/2,gy,g.r<0?'超出 '+(-g.r)+' cm':'右 '+g.r+' cm',g.r<0?'#B03A2E':'#2F6F5E',null,12,k):'')+'</g>';}
+  return s;
+}
+function dynAR(fast){
+  var r=S.room,s='';
+  if(!r.scanned)return '';
+  var p=byId(S.cur);
+  if(S.showLines||S.calib)s+='<g'+(justScanned?' class="draw-in"':'')+'>'+dimLine('depth',true)+dimLine('door',true)+dimLine('wall',true)+'</g>';
+  s+='<g'+(justScanned?' class="draw-in"':'')+'>'+productMarkup(p,{drag:true,ai:S.blend.on,gaps:S.showLines,fast:fast})+'</g>';
+  if(S.calib){var k=stageK,bigm=coarse()||phoneAR(),n=S.calib.pts.length;
+    for(var i=0;i<n;i++){var c=S.calib.pts[i];s+='<circle cx="'+c.x+'" cy="'+c.y+'" r="'+(bigm?14:9)*k+'" fill="#AD6136" stroke="#fff" stroke-width="'+3*k+'"/>';
+      if(bigm)s+='<text x="'+c.x+'" y="'+r1(c.y+5.5*k)+'" text-anchor="middle" font-size="'+r1(15*k)+'" fill="#fff" pointer-events="none">'+(i+1)+'</text>';}
+    /* touch aiming: full-width crosshair that sits above the fingertip until release */
+    if(aim){var a=aim.pt,H=r.H;s+='<g pointer-events="none">'+(n?'<line x1="'+S.calib.pts[0].x+'" y1="'+S.calib.pts[0].y+'" x2="'+a.x+'" y2="'+a.y+'" stroke="#AD6136" stroke-width="'+3*k+'" stroke-dasharray="'+8*k+' '+6*k+'"/>':'')+
+      '<path d="M0 '+a.y+'H1000M'+a.x+' 0V'+H+'" stroke="#000" stroke-opacity=".45" stroke-width="'+3.4*k+'" fill="none"/><path d="M0 '+a.y+'H1000M'+a.x+' 0V'+H+'" stroke="#fff" stroke-width="'+1.4*k+'" fill="none"/>'+
+      '<circle cx="'+a.x+'" cy="'+a.y+'" r="'+18*k+'" fill="none" stroke="#AD6136" stroke-width="'+3.5*k+'"/><circle cx="'+a.x+'" cy="'+a.y+'" r="'+18*k+'" fill="none" stroke="#fff" stroke-width="'+1.2*k+'"/><circle cx="'+a.x+'" cy="'+a.y+'" r="'+2.6*k+'" fill="#fff"/>'+
+      label(a.x,a.y-40*k,'第 '+(n+1)+' 點','#AD6136',null,13,k)+'</g>';}}
+  return s;
+}
+function stageSVG(inner,cls,extra){var r=S.room;return '<svg '+(extra||'')+' class="stage '+(cls||'')+'" viewBox="0 0 1000 '+r.H+'" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="家具放在房間裡的畫面">'+stageDefs()+roomBG()+inner+'</svg>';}
+function redrawDyn(fast){var d=$('dyn');if(d)d.innerHTML=dynAR(fast);}
+function staticScene(p){var k=1.5;return stageSVG('<g>'+productMarkup(p,{k:k,home:true,gaps:false})+'</g>','static');}
+
+/* ================= screens ================= */
+function shopbar(){
+  var s='<div class="shopbar"><div class="wrap shopbar-in"><div class="wordmark">木日家居<span>MURI HOME</span></div><nav class="shopnav" aria-label="商品分類">';
+  for(var k in CATS)s+='<button class="chip'+(S.cat===k?' on':'')+'" data-act="cat" data-v="'+k+'">'+CATS[k]+'</button>';
+  s+='</nav><button class="cartbtn" data-act="go" data-v="checkout">購物車 <b>'+(S.chosen&&!S.order?1:0)+'</b></button></div></div>';
+  return s;
+}
+function powered(){return '<span class="powered">'+ICON.logo.replace('width="20" height="20"','width="16" height="16"')+'Powered by RoomFit AI</span>';}
+function viewShop(){
+  var p=byId(S.focus),isFav=S.favs.indexOf(p.id)>=0,s='',i,q;
+  s+='<div class="grid-shop"><section class="pd"><div class="ph">'+thumb(p)+'<button class="rf-pill big" data-act="open" data-v="'+p.id+'">'+ICON.cam+'在我家看看</button></div><div>';
+  s+='<p class="small muted">'+CATS[p.cat]+'</p><h1>'+p.name+'</h1><p class="price">'+nt(p.price)+'</p><p class="muted" style="margin-top:8px">'+p.blurb+'</p>';
+  s+='<table class="spec"><tr><th>組裝尺寸</th><td>寬 '+p.w+' × 深 '+p.d+' × 高 '+p.h+' cm</td></tr><tr><th>包裝尺寸</th><td>'+packTxt(p)+'</td></tr>'+
+     '<tr><th>開啟空間</th><td>'+(p.open?p.openKind+'前方需 '+p.open+' cm':'無門片或抽屜')+'</td></tr><tr><th>出貨方式</th><td>'+shipTxt(p)+'</td></tr></table>';
+  s+='<button class="cta" data-act="open" data-v="'+p.id+'">'+ICON.cam.replace('width="18" height="18"','width="24" height="24"')+'放得下嗎？在我家看看</button>';
+  s+='<div class="cta-note"><span>打開鏡頭，商品以實際大小出現在你家。不用下載 App。</span>'+powered()+'</div>';
+  s+='<div class="row" style="margin-top:14px"><button class="btn'+(isFav?' on':'')+'" data-act="fav" data-v="'+p.id+'">'+ICON.heart+(isFav?'已加入比較':'加入比較')+'</button><button class="btn" data-act="choose" data-v="'+p.id+'">加入購物車</button></div>';
+  s+='</div></section>';
+  s+='<aside class="panel"><div class="row" style="justify-content:space-between"><h2>比較清單 '+S.favs.length+' / 3</h2><span class="small muted">鏡頭裡可以直接切換這幾件</span></div>';
+  s+='<div class="cmp" style="grid-template-columns:repeat('+Math.max(2,Math.min(3,S.favs.length+(S.favs.length<3?1:0)))+',minmax(0,1fr))">';
+  for(i=0;i<S.favs.length;i++){q=byId(S.favs[i]);
+    s+='<div class="cmp-col">'+thumb(q)+'<button class="x" data-act="fav" data-v="'+q.id+'" aria-label="移出比較">✕</button><h3>'+q.name+'</h3><dl><dt>售價</dt><dd>'+nt(q.price)+'</dd><dt>寬 × 深 × 高</dt><dd>'+dims(q)+'</dd><dt>包裝</dt><dd>'+packTxt(q)+'</dd><dt>開啟空間</dt><dd>'+(q.open?q.openKind+' '+q.open+' cm':'不需要')+'</dd></dl></div>';}
+  if(S.favs.length<3)s+='<div class="cmp-empty">從下方商品<br>點愛心加入比較</div>';
+  s+='</div></aside></div>';
+  s+='<div class="cat-head"><h2>'+CATS[S.cat]+'</h2><span class="small muted">每件商品上的綠色按鈕由 RoomFit 外掛自動加上</span></div><div class="catalog">';
+  for(i=0;i<P.length;i++){q=P[i];if(S.cat!=='all'&&q.cat!==S.cat)continue;var fv=S.favs.indexOf(q.id)>=0;
+    s+='<div class="card'+(q.id===S.focus?' on':'')+'"><div class="ph"><button class="card-b" data-act="focus" data-v="'+q.id+'" aria-label="查看 '+q.name+'">'+thumb(q)+'</button><button class="rf-pill" data-act="open" data-v="'+q.id+'">'+ICON.cam+'在我家看看</button>'+
+       '<button class="fav'+(fv?' on':'')+'" data-act="fav" data-v="'+q.id+'" aria-label="'+(fv?'移出比較':'加入比較')+'" aria-pressed="'+fv+'">'+ICON.heart+'</button></div><h3>'+q.name+'</h3><span class="dims">'+dims(q)+'</span><br><span>'+nt(q.price)+'</span></div>';}
+  s+='</div><button class="rf-fab" data-act="open" data-v="'+p.id+'">'+ICON.logo.replace('width="20" height="20"','width="30" height="30"')+'<span>在我家看看<small>RoomFit AI 外掛</small></span></button>';
+  return s;
+}
+function layer(tab,body){
+  var tabs=[['ar','鏡頭'],['fit','適配檢查'],['snap','拍照／比較'+(S.shots.length?' '+S.shots.length:'')]],s='<div class="rf-layer" role="dialog" aria-label="RoomFit 在我家看看"><div class="rf-win"><div class="rf-head"><span class="t">'+ICON.logo+'RoomFit AI</span><span class="embed">外掛視窗・嵌入於 木日家居</span><div class="rf-tabs">';
+  for(var i=0;i<3;i++)s+='<button class="'+(tab===tabs[i][0]?'on':'')+'" data-act="go" data-v="'+tabs[i][0]+'">'+tabs[i][1]+'</button>';
+  return s+'</div><button class="rf-close" data-act="go" data-v="shop">關閉，回商品頁</button></div><div class="rf-body">'+body+'</div></div></div>';
+}
+function confBadge(c){return c==='high'?'<span class="conf">'+ICON.ok+'±2 cm</span>':c==='low'?'<span class="conf low">估計</span>':'<span class="conf manual">已校正</span>';}
+function blendCost(sec){return sec*USD_SEC*FX;}
+var CAL={wall:'點一下牆面的左端，再點右端',depth:'點一下牆腳，再點對面家具的邊緣',door:'點一下門框左緣，再點右緣（以 80 cm 換算比例）',a4:'把 A4 紙貼在牆上，點紙的長邊兩端（29.7 cm）'};
+/* phone: the camera is the whole screen; controls sit under the thumbs and the verdict lives in a bottom sheet */
+var CALP={door:['門框左緣','門框右緣','房門以 80 cm 換算比例'],a4:['A4 紙長邊的一端','A4 紙長邊的另一端','A4 長邊以 29.7 cm 換算比例'],wall:['牆面左端','牆面右端','量出牆面寬度'],depth:['牆腳','對面家具的邊緣','量出可用深度']};
+function viewARPhone(){
+  var r=S.room,p=byId(S.cur),m=meas(),res=fitCheck(p,m),yaw=getYaw(p),s='',i,q,live=r.kind==='cam',X='<svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M4 4l10 10M14 4L4 14" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>';
+  function on(b){return b?' class="on"':'';}
+  s+='<div class="ph'+(live?' live':'')+'" id="ph" role="dialog" aria-modal="true" aria-label="RoomFit 在我家看看"><div class="ph-stage">';
+  s+='<div class="ph-view"><div class="ar-box" id="arbox" style="--ratio:'+(1000/r.H)+'">';
+  if(live)s+='<video id="cam-video" autoplay playsinline webkit-playsinline muted disablepictureinpicture></video>';
+  s+=stageSVG('<g id="dyn">'+dynAR()+'</g>'+(!r.scanned?'<rect class="scanline" x="0" y="'+(-r.H*0.2)+'" width="1000" height="'+r.H*0.2+'" fill="url(#scang)"/>':''),'','id="stage"'+(live?' preserveAspectRatio="xMidYMid slice"':''));
+  if(!r.scanned)s+='<span class="hud mid">正在辨識地面與牆面…</span>';
+  if(S.flash)s+='<div class="flash"></div>';
+  s+='</div></div>';
+  s+='<div class="ph-top"><button class="ph-x" data-act="go" data-v="shop" aria-label="關閉，回商品頁">'+X+'</button><div class="ph-tabs"><button class="on" aria-current="page">鏡頭</button><button data-act="go" data-v="fit">適配檢查</button><button data-act="go" data-v="snap">照片比較'+(S.shots.length?' '+S.shots.length:'')+'</button></div></div>';
+  s+='<div class="ph-chips"><button'+on(S.calibOpen||S.calib)+' data-act="calOpen" aria-pressed="'+!!(S.calibOpen||S.calib)+'">校正比例</button><button'+on(S.showLines)+' data-act="lines" aria-pressed="'+S.showLines+'">量測線</button><button data-act="center">置中貼牆</button>'+
+     '<button class="hot'+(S.blend.on?' on':'')+'" data-act="blend" aria-pressed="'+S.blend.on+'">AI 光影</button><span class="sep"></span>'+
+     '<button'+on(live)+' data-act="camStart">'+ICON.cam+'鏡頭</button><button'+on(r.kind==='sample')+' data-act="sample">範例房間</button><button'+on(r.kind==='upload')+' data-act="pickRoom">上傳照片</button></div>';
+  s+='<div class="ph-msg">';
+  if(S.calib){var cp=CALP[S.calib.mode],n=S.calib.pts.length;
+    s+='<div class="ph-note cal" role="status"><span><b>第 '+(n+1)+' / 2 點：'+cp[n]+'</b>按住畫面滑動，十字線對準後放開。'+cp[2]+'</span><button data-act="calOpen">取消</button></div>';}
+  else if(S.calibOpen){
+    s+='<div class="ph-cal"><p>選一個參考物，在畫面上點兩下就完成，不用輸入數字。</p><button class="rec" data-act="cal" data-v="door">用房門當比例尺<small>門寬 80 cm・建議</small></button><button data-act="cal" data-v="a4">用 A4 紙當比例尺<small>長邊 29.7 cm</small></button><button data-act="cal" data-v="wall">量牆面寬<small>點牆面兩端</small></button><button data-act="cal" data-v="depth">量可用深度<small>點牆腳與對面家具</small></button></div>';}
+  else{
+    if(!live)s+='<span class="ph-note warn" role="status">'+(S.camErr?'<b>'+S.camErr+'</b>'+(S.camDenied?'請在瀏覽器的網站設定允許相機，再按「鏡頭」重試。':'')+'先用'+(r.kind==='sample'?'範例房間':'你上傳的照片')+'示範，也可以上傳房間照片。':'示範模式・'+(r.kind==='sample'?'範例房間':'你上傳的房間照片'))+'</span>';
+    else s+='<span class="ph-note">'+(r.scale==='low'?'即時鏡頭・比例為<b>估計</b>（假設離牆約 3 公尺），按「校正比例」更準':'即時鏡頭・比例已校正')+'</span>';
+    if(S.blend.on)s+='<span class="ph-note hot">AI 光影融合・剩 <span id="bl-left">'+(LIVE_CAP-S.blend.elapsed).toFixed(1)+'</span> 秒・<b id="bl-cost">NT$'+blendCost(S.blend.elapsed).toFixed(1)+'</b></span>';}
+  s+='</div>';
+  s+='<div class="ph-ctl">';
+  if(r.scanned){
+    s+='<div class="ph-views" role="group" aria-label="視角"><button'+on(yaw===0)+' data-act="yaw" data-v="0" aria-pressed="'+(yaw===0)+'">正面</button><button'+on(yaw===-30)+' data-act="yaw" data-v="-30" aria-pressed="'+(yaw===-30)+'">斜角</button><button'+on(yaw===90)+' data-act="yaw" data-v="90" aria-pressed="'+(yaw===90)+'">側面</button></div>';
+    s+='<button class="shutter" data-act="shot" aria-label="拍照"><i>'+ICON.cam.replace('width="18" height="18"','width="24" height="24"')+'</i></button>';
+    s+='<div class="ph-rot"><button data-act="rot" data-v="-15" aria-label="向左旋轉">↺</button><button data-act="rot" data-v="15" aria-label="向右旋轉">↻</button></div>';}
+  s+='</div></div>';
+  s+='<div class="ph-sheet" id="ph-sheet"><div class="ph-sw" role="group" aria-label="切換比較中的商品">';
+  var list=S.favs.slice();if(list.indexOf(S.cur)<0)list.push(S.cur);
+  for(i=0;i<list.length;i++){q=byId(list[i]);var rs=fitCheck(q,m);s+='<button'+on(q.id===S.cur)+' data-act="cur" data-v="'+q.id+'" aria-pressed="'+(q.id===S.cur)+'">'+thumb(q)+'<span>'+q.name.split(' ')[1]+'<small class="t-'+rs.s+'">'+STXT[rs.s]+'・'+q.w+' cm</small></span></button>';}
+  s+='</div>';
+  s+='<details class="calc ph-calc" id="calc"'+(S.calcOpen?' open':'')+'><summary><span class="verdict s-'+res.s+'">'+big(ICON[res.s])+STXT[res.s]+'</span>'+(res.est?'<span class="est">估計</span>':'<span></span>')+'<span class="ph-more">看計算</span><span class="ph-key"><b>'+res.key.f+'</b>　'+res.key.n+'</span></summary><div class="ph-pop">';
+  s+='<div class="row" style="justify-content:space-between"><b>'+p.name+'</b><span class="lock">'+ICON.lock+'實際尺寸鎖定</span></div>'+checksHTML(res)+'<div class="mvals">';
+  var ks=['wall','door','depth'];for(i=0;i<3;i++)s+='<div><b>'+m[ks[i]].v+'<small style="font-size:12px;font-weight:500"> cm</small></b><span>'+LNAME[ks[i]]+'</span>'+confBadge(m[ks[i]].conf)+'</div>';
+  s+='</div><p class="small muted">'+res.checks.length+' 項全部是加減法，不使用生成式 AI。影像只在你的裝置上處理，不會上傳。</p></div></details>';
+  s+='<button class="cta" data-act="choose" data-v="'+p.id+'">加入購物車 '+nt(p.price)+'</button></div></div>';
+  return s;
+}
+function viewAR(){
+  if(phoneAR())return viewARPhone();
+  var r=S.room,p=byId(S.cur),m=meas(),res=fitCheck(p,m),yaw=getYaw(p),s='',i,q,live=r.kind==='cam';
+  s+='<div class="ar-grid"><div class="ar-col"><div class="ar-stagebg"><div class="ar-box" id="arbox" style="--ratio:'+(1000/r.H)+'">';
+  if(live)s+='<video id="cam-video" autoplay playsinline muted></video>';
+  s+=stageSVG('<g id="dyn">'+dynAR()+'</g>'+(!r.scanned?'<rect class="scanline" x="0" y="'+(-r.H*0.2)+'" width="1000" height="'+r.H*0.2+'" fill="url(#scang)"/>':''),'','id="stage"');
+  if(!r.scanned)s+='<span class="hud mid">正在辨識地面與牆面…</span>';
+  if(S.calib)s+='<span class="hud cal">'+CAL[S.calib.mode]+'（'+S.calib.pts.length+' / 2）</span>';
+  else if(!live)s+='<span class="hud tl warn">'+(S.camErr?'示範模式：無法開啟鏡頭':'示範模式')+'・'+(r.kind==='sample'?'範例房間':'你上傳的房間照片')+'</span>';
+  else s+='<span class="hud tl">鏡頭即時畫面・'+(r.scale==='low'?'比例為估計值，按「校正比例」更準':'比例已校正')+'</span>';
+  if(S.blend.on)s+='<span class="hud tr">AI 光影融合・剩 <span id="bl-left">'+(LIVE_CAP-S.blend.elapsed).toFixed(1)+'</span> 秒<b id="bl-cost">NT$'+blendCost(S.blend.elapsed).toFixed(1)+'</b></span>';
+  else if(r.scanned&&!S.calib)s+='<span class="hud tr free" style="border-radius:999px">裝置端疊圖・NT$0・不限時</span>';
+  if(r.scanned){
+    s+='<div class="viewbtns"><button class="'+(yaw===0?'on':'')+'" data-act="yaw" data-v="0">正面</button><button class="'+(yaw===-30?'on':'')+'" data-act="yaw" data-v="-30">斜角</button><button class="'+(yaw===90?'on':'')+'" data-act="yaw" data-v="90">側面</button></div>';
+    s+='<div class="rotbtns"><button data-act="rot" data-v="-15" aria-label="向左旋轉">↺</button><button data-act="rot" data-v="15" aria-label="向右旋轉">↻</button></div>';
+    s+='<button class="shutter" data-act="shot" aria-label="拍照"><i>'+ICON.cam+'</i></button>';}
+  if(S.flash)s+='<div class="flash"></div>';
+  s+='</div></div>';
+  s+='<div class="tools"><button class="btn sm'+(S.calibOpen?' on':'')+'" data-act="calOpen">校正比例</button><button class="btn sm'+(S.showLines?' on':'')+'" data-act="lines">量測線</button><button class="btn sm" data-act="center">置中貼牆</button><span class="sep"></span>'+
+     '<span class="small muted">畫面來源</span><button class="btn sm'+(live?' on':'')+'" data-act="camStart">鏡頭</button><button class="btn sm'+(r.kind==='sample'?' on':'')+'" data-act="sample">範例房間</button><button class="btn sm'+(r.kind==='upload'?' on':'')+'" data-act="pickRoom">上傳房間照片</button></div>';
+  if(S.calibOpen)s+='<div class="tools"><span class="small muted">兩下點擊完成，不用輸入數字：</span><button class="btn sm'+(S.calib&&S.calib.mode==='wall'?' on':'')+'" data-act="cal" data-v="wall">點牆面兩端</button><button class="btn sm'+(S.calib&&S.calib.mode==='depth'?' on':'')+'" data-act="cal" data-v="depth">點地面深度</button><button class="btn sm'+(S.calib&&S.calib.mode==='door'?' on':'')+'" data-act="cal" data-v="door">用房門當比例尺</button><button class="btn sm'+(S.calib&&S.calib.mode==='a4'?' on':'')+'" data-act="cal" data-v="a4">用 A4 紙當比例尺</button></div>';
+  if(S.camErr&&!live)s+='<p class="small muted">'+S.camErr+' 同一套介面改在範例房間上運作；也可以上傳一張房間照片。</p>';
+  s+='<p class="small muted">拖曳移動商品；滑鼠滾輪或兩指旋轉。尺寸鎖定為型錄的實際公分，不能放大縮小。影像只在你的裝置上處理，不會上傳。</p></div>';
+  // side
+  s+='<aside class="side"><div class="sw">';
+  for(i=0;i<S.favs.length;i++){q=byId(S.favs[i]);s+='<button class="'+(q.id===S.cur?'on':'')+'" data-act="cur" data-v="'+q.id+'">'+thumb(q)+q.name.split(' ')[1]+'</button>';}
+  if(S.favs.indexOf(S.cur)<0)s+='<button class="on">'+thumb(p)+p.name.split(' ')[1]+'</button>';
+  s+='</div><div class="prod">'+thumb(p)+'<div><h2>'+p.name+'</h2><p>'+dims(p)+'</p><p style="font-weight:700">'+nt(p.price)+'</p><span class="lock">'+ICON.lock+'實際尺寸鎖定</span>'+(PHOTOS[p.id]?' <span class="lock">商家實拍照</span>':'')+'</div></div>';
+  s+='<div><span class="verdict s-'+res.s+'">'+big(ICON[res.s])+STXT[res.s]+'</span>'+(res.est?'<span class="est">估計</span>':'')+'<p class="small" style="margin-top:6px"><span class="math">'+res.key.f+'</span><br><span class="muted">'+res.key.n+'</span></p></div>';
+  s+='<details class="calc" id="calc"'+(S.calcOpen?' open':'')+'><summary>看計算（'+res.checks.length+' 項，全部是加減法）</summary>'+checksHTML(res)+'</details>';
+  s+='<div class="mvals">';var ks=['wall','door','depth'];for(i=0;i<3;i++)s+='<div><b>'+m[ks[i]].v+'<small style="font-size:12px;font-weight:500"> cm</small></b><span>'+LNAME[ks[i]]+'</span>'+confBadge(m[ks[i]].conf)+'</div>';
+  s+='</div>';
+  s+='<div class="blend'+(S.blend.on?' on':'')+'"><button class="switch" data-act="blend" aria-pressed="'+S.blend.on+'"><span>AI 光影融合<span class="small muted" style="display:block;font-weight:400">配合現場光線與陰影，即時生成。每次上限 '+LIVE_CAP+' 秒</span></span><i></i></button>'+
+     '<div class="bar hot"><i id="bl-bar" style="width:'+(S.blend.elapsed/LIVE_CAP*100)+'%"></i></div><p class="small muted" id="bl-note">'+(S.blend.on?'生成中・US$0.02／秒 × 33':S.blend.ended==='cap'?'已達 '+LIVE_CAP+' 秒上限，自動關閉。本次 NT$'+blendCost(S.blend.elapsed).toFixed(1)+'，已回到免費疊圖。':S.blend.ended?'已關閉。本次 '+S.blend.elapsed.toFixed(1)+' 秒，NT$'+blendCost(S.blend.elapsed).toFixed(1)+'。':'關閉時為裝置端疊圖，NT$0。開啟後最多 '+nt(LIVE_CAP*USD_SEC*FX)+'。')+'</p></div>';
+  s+='<button class="cta" data-act="choose" data-v="'+p.id+'" style="margin-top:0">加入購物車 '+nt(p.price)+'</button>';
+  s+='<div class="row"><button class="btn" data-act="go" data-v="fit">看完整適配檢查</button>'+powered()+'</div></aside></div>';
+  return layer('ar',s);
+}
+function mbar(m){
+  function one(k){return '<span>'+LNAME[k]+' <b>'+m[k].v+'</b> cm'+(m[k].conf==='low'?'<span class="est">估計</span>':'')+'</span>';}
+  return '<div class="mbar">'+one('wall')+one('door')+one('depth')+'<button class="btn ghost sm" data-act="go" data-v="ar">回鏡頭重新量</button></div>';
+}
+function viewFit(){
+  var m=meas(),s='',i;
+  s+='<div class="row" style="justify-content:space-between;gap:12px 24px">'+mbar(m)+'<div class="principle" style="padding:6px 12px">'+ICON.calc+'<span>鏡頭只負責量測與畫面；放不放得下由型錄尺寸算出來，不使用生成式 AI</span></div></div>';
+  s+='<div class="fits" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,'+(S.favs.length>2?330:400)+'px),1fr))">';
+  if(!S.favs.length)s+='<p class="muted">比較清單是空的。回到商品頁點愛心，或從下方型錄加入。</p>';
+  for(i=0;i<S.favs.length;i++){var p=byId(S.favs[i]),res=fitCheck(p,m);
+    s+='<article class="fit"><div class="fit-top">'+thumb(p)+'<div><h3>'+p.name+'</h3><p class="small muted">'+dims(p)+'　'+nt(p.price)+'</p><span class="verdict s-'+res.s+'">'+big(ICON[res.s])+STXT[res.s]+'</span>'+(res.est?'<span class="est">估計</span>':'')+'</div></div>';
+    s+='<div class="fit-mid">'+planSVG(p,m,res)+checksHTML(res)+'</div><div class="fit-foot"><button class="btn primary" data-act="see" data-v="'+p.id+'">'+ICON.cam+'在鏡頭裡看這件</button><button class="btn" data-act="choose" data-v="'+p.id+'">加入購物車</button></div></article>';}
+  s+='</div>';
+  s+='<details class="panel" style="padding:12px 16px"'+(S.favs.length<2?' open':'')+'><summary style="cursor:pointer;font-weight:700">整份型錄一次算完（10 件）</summary><div class="scroll-x"><table class="alltable" style="margin-top:8px"><tr><th></th><th>商品</th><th>尺寸</th><th>結果</th><th>關鍵算式</th><th></th></tr>';
+  for(i=0;i<P.length;i++){var q=P[i],rr=fitCheck(q,m),inF=S.favs.indexOf(q.id)>=0;
+    s+='<tr><td class="tn">'+thumb(q)+'</td><td><b>'+q.name+'</b></td><td style="white-space:nowrap">'+dims(q)+'</td><td>'+pill(rr.s)+'</td><td>'+rr.key.f+'</td><td><button class="btn sm" data-act="fav" data-v="'+q.id+'">'+(inF?'移出比較':'加入比較')+'</button></td></tr>';}
+  s+='</table></div></details>';
+  return layer('fit',s);
+}
+function lastShot(id){for(var i=0;i<S.shots.length;i++)if(S.shots[i].id===id)return S.shots[i];return null;}
+function viewSnap(){
+  var m=meas(),s='',i,live=S.room.kind==='cam';
+  s+='<div class="row" style="justify-content:space-between"><h2 style="font-size:19px;font-weight:900">並排比較：哪一件放在你家比較好？</h2><button class="btn primary" data-act="go" data-v="ar">'+ICON.cam+'回鏡頭再拍一張</button></div>';
+  s+='<div class="snaps" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,'+(S.favs.length>2?320:420)+'px),1fr))">';
+  for(i=0;i<S.favs.length;i++){var p=byId(S.favs[i]),res=fitCheck(p,m),sh=lastShot(p.id);
+    s+='<article class="snap">'+(sh?'<img src="'+sh.src+'" alt="'+p.name+' 放在房間裡的照片">':live?'<div class="none"><div><b>還沒拍這一件</b><br><span class="small">回鏡頭切換到這件，按快門</span></div></div>':staticScene(p));
+    s+='<div class="cap"><div class="row" style="justify-content:space-between"><h3>'+p.name+'</h3><b>'+nt(p.price)+'</b></div><div><span class="verdict s-'+res.s+'" style="font-size:18px;margin-top:0">'+ICON[res.s]+STXT[res.s]+'</span>'+(res.est?'<span class="est">估計</span>':'')+'</div>'+
+       '<p class="small"><span class="math">'+res.key.f+'</span><br><span class="muted">'+res.key.n+'</span></p><div class="row"><button class="btn primary" data-act="choose" data-v="'+p.id+'">選這件，加入購物車</button>'+
+       (sh?'<a class="btn" download="roomfit-'+p.id+'.jpg" href="'+sh.src+'">儲存照片</a>':'<span class="small muted">'+(live?'':'自動產生的預覽，尚未拍照')+'</span>')+'</div></div></article>';}
+  s+='</div>';
+  if(S.shots.length){s+='<div class="panel" style="padding:12px 16px"><h2>你拍的照片（'+S.shots.length+'）</h2><p class="sub">每張都帶著尺寸與適配結果。在手機上長按照片也能儲存。</p><div class="strip" style="margin-top:10px">';
+    for(i=0;i<S.shots.length;i++){var t=S.shots[i];s+='<figure><img src="'+t.src+'" alt=""><figcaption>'+byId(t.id).name+(t.ai?'・AI 光影':'')+' <a download="roomfit-'+t.id+'-'+(i+1)+'.jpg" href="'+t.src+'">儲存</a></figcaption></figure>';}
+    s+='</div></div>';}
+  return layer('snap',s);
+}
+function viewCheckout(){
+  var s='';
+  if(S.order){var p=byId(S.order.id);
+    return '<div class="panel done"><span class="verdict s-ok">'+ICON.ok+'訂單已成立（示範）</span><h2>謝謝你，'+p.name+'會在 5–7 個工作天送達</h2><p class="muted">訂單編號 '+S.order.no+'　'+nt(S.order.total)+'</p><p class="small muted">這筆訂單在下單前用過「在我家看看」，已記為 RoomFit 歸因訂單。</p><div class="row" style="justify-content:center"><button class="btn primary" data-act="go" data-v="dashboard">看商家後台怎麼記錄</button><button class="btn" data-act="go" data-v="shop">繼續逛</button></div></div>';}
+  if(!S.chosen)return '<div class="panel done"><h2>購物車是空的</h2><p class="muted">先在鏡頭裡選一件家具。</p><button class="btn primary" data-act="go" data-v="ar">回到在我家看看</button></div>';
+  var q=byId(S.chosen),m=meas(),res=fitCheck(q,m),ship=q.price>=5000?0:300,sh=lastShot(q.id);
+  s+='<h1 style="font-size:26px;font-weight:900;margin-bottom:16px">購物車</h1><div class="co"><div class="panel"><div class="co-item">'+(sh?'<img src="'+sh.src+'" alt="" style="border-radius:6px;display:block">':thumb(q))+'<div><h2>'+q.name+'</h2><p class="muted small">'+dims(q)+'・'+shipTxt(q)+'</p><p style="margin-top:6px">'+pill(res.s)+(res.est?'<span class="est">估計</span>':'')+' '+powered()+'</p></div><b style="font-size:18px">'+nt(q.price)+'</b></div>';
+  s+='<div class="principle" style="margin-top:16px;display:block"><b>適配紀錄會隨訂單交給配送人員</b><div class="small" style="margin-top:4px;font-weight:400">';
+  for(var i=0;i<res.checks.length;i++)s+=res.checks[i].k+'：'+res.checks[i].f+'<br>';
+  s+='</div></div><div class="row" style="margin-top:14px"><button class="btn" data-act="go" data-v="snap">改選另一件</button></div></div>';
+  s+='<div class="panel"><h2>訂單摘要</h2><div class="sum" style="margin-top:12px"><div><span>商品小計</span><span>'+nt(q.price)+'</span></div><div><span>運費'+(ship?'':'（滿 NT$5,000 免運）')+'</span><span>'+(ship?nt(ship):'免運')+'</span></div><div class="tot"><span>總計</span><span>'+nt(q.price+ship)+'</span></div></div><button class="cta warm" data-act="order">確認下單（示範）</button><p class="small muted" style="margin-top:12px">示範頁面，不會真的扣款或建立訂單。</p></div></div>';
+  return s;
+}
+function barChart(){
+  var W=560,H=210,l=30,b=26,t=14,max=45,pw=(W-l-6)/DAILY.length,s='<svg class="chart" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="12 月每日 AI 影像次數長條圖">';
+  for(var g=0;g<=45;g+=15){var y=H-b-(H-b-t)*g/max;s+='<line x1="'+l+'" x2="'+W+'" y1="'+y+'" y2="'+y+'" stroke="var(--line)" stroke-width="1"/><text x="'+(l-6)+'" y="'+(y+4)+'" text-anchor="end">'+g+'</text>';}
+  for(var i=0;i<DAILY.length;i++){var v=DAILY[i]+(i===DAILY.length-1?S.usage.img:0),h=(H-b-t)*Math.min(v,max)/max,x=l+i*pw+pw*0.2;
+    s+='<rect class="barr" x="'+r1(x)+'" y="'+r1(H-b-h)+'" width="'+r1(pw*0.6)+'" height="'+r1(h)+'" rx="3"><title>12/'+(i+1)+'：'+v+' 張</title></rect>';
+    if(i%2===0||i===DAILY.length-1)s+='<text x="'+r1(x+pw*0.3)+'" y="'+(H-8)+'" text-anchor="middle">12/'+(i+1)+'</text>';
+    if(i===5||i===DAILY.length-1)s+='<text x="'+r1(x+pw*0.3)+'" y="'+r1(H-b-h-5)+'" text-anchor="middle" style="fill:var(--ink);font-weight:700">'+(i===DAILY.length-1?'今天 ':'')+v+'</text>';}
+  return s+'</svg>';
+}
+function roiHTML(){
+  var r=S.roi,ret=r.orders*r.ret/100,size=ret*0.58,av=size*r.avoid/100,save=av*2600,conv=5000*(0.0206-0.02)*3000,tot=save+conv,fee=PLANS[S.plan].fee;
+  return '<ul class="roi-lines"><li><span>每月退貨　'+r.orders+' 筆 × '+r.ret+'%</span><b>'+r1(ret)+' 筆</b></li><li><span>其中尺寸相關　× 58%</span><b>'+r1(size)+' 筆</b></li><li><span>適配檢查避免　× '+r.avoid+'%（待驗證）</span><b>'+r1(av)+' 筆</b></li><li><span>退貨節省　× 每筆 NT$2,600（US$80 × 33）</span><b>'+nt(save)+'／月</b></li><li><span>轉換率 2.00% → 2.06%　5,000 工作階段 × NT$3,000</span><b>'+nt(conv)+'／月</b></li></ul>'+
+   '<div class="roi-total">每月效益合計 <b>'+nt(tot)+'</b><div class="small" style="font-weight:500;margin-top:2px">'+(save>=1990?'光是退貨節省就能支付 Starter 方案 NT$1,990。':'退貨節省尚不足以支付 Starter 方案 NT$1,990。')+'扣掉 '+PLANS[S.plan].n+' 月費 '+nt(fee)+' 後淨效益 '+nt(tot-fee).replace('-','−')+'。</div></div>';
+}
+function installCard(){
+  var code='&lt;script <span class="a">src</span>=<span class="s">"https://cdn.roomfit.ai/widget.js"</span> <span class="a">data-store</span>=<span class="s">"muri-home"</span>&gt;&lt;/script&gt;';
+  var s='<section class="panel c12" id="install-card"><div class="row" style="justify-content:space-between"><div><h2>安裝</h2><p class="sub">RoomFit 是加在你現有官網上的外掛。貼上一行程式碼，每個商品頁就會多出「在我家看看」按鈕。</p></div><span class="conf">'+ICON.ok+'木日家居已安裝・10 件商品啟用中</span></div>';
+  s+='<div class="install"><div><pre class="code" id="snippet">'+code+'</pre><div class="row" style="margin-top:10px"><button class="btn primary" data-act="copy">複製程式碼</button><span class="small muted">貼在網站的 &lt;/body&gt; 前。外掛會讀取商品頁既有的照片與尺寸。</span></div></div><div class="plats">';
+  var pl=[['shopline','SHOPLINE'],['cyberbiz','CYBERBIZ'],['shopify','Shopify']];
+  for(var i=0;i<3;i++){var on=!!S.installed[pl[i][0]];s+='<div class="plat"><b>'+pl[i][1]+'</b>'+(on?'<span class="conf">'+ICON.ok+'已安裝</span>':'<button class="btn sm" data-act="install" data-v="'+pl[i][0]+'">一鍵安裝</button>')+'</div>';}
+  s+='<p class="small muted">開店平台用應用程式商店安裝，不用碰程式碼。</p></div></div>';
+  s+='<div class="steps3"><div><b>貼上一行程式碼</b><br>或從開店平台一鍵安裝。</div><div><b>匯入型錄</b><br>沿用既有商品照與尺寸，不需建 3D 模型。</div><div><b>按鈕自動出現</b><br>購物者一按就開鏡頭，不用下載 App。</div></div></section>';
+  return s;
+}
+function catalogCard(){
+  var n=0,k;for(k in PHOTOS)n++;
+  var s='<section class="panel c12" id="catalog-card"><div class="row" style="justify-content:space-between"><div><h2>型錄與商品照</h2><p class="sub">已從 SHOPLINE 匯入 10 件。上傳商品實拍照（PNG / JPG），鏡頭裡就會顯示這張照片；沒有透明背景的照片會自動去背。</p></div><span class="conf">'+ICON.ok+'尺寸資料完整 10 / 10'+(n?'・實拍照 '+n+' 件':'')+'</span></div><div class="scroll-x"><table class="alltable" style="margin-top:10px"><tr><th></th><th>商品</th><th>分類</th><th>組裝尺寸</th><th>包裝尺寸</th><th>開啟空間</th><th>出貨</th><th>售價</th><th>鏡頭裡顯示的商品圖</th></tr>';
+  for(var i=0;i<P.length;i++){var q=P[i],ph=PHOTOS[q.id];s+='<tr><td class="tn">'+thumb(q)+'</td><td><b>'+q.name+'</b></td><td>'+CATS[q.cat]+'</td><td style="white-space:nowrap">'+dims(q)+'</td><td style="white-space:nowrap">'+packTxt(q)+'</td><td>'+(q.open?q.openKind+' '+q.open+' cm':'無')+'</td><td>'+(q.ship==='whole'?'整件':'平板')+'</td><td>'+nt(q.price)+'</td><td style="white-space:nowrap">'+
+    (ph?'<span class="conf'+(ph.auto?' low':'')+'">'+(ph.auto?'自動去背':'原圖透明背景')+'</span> <button class="btn sm" data-act="photoDel" data-v="'+q.id+'">移除</button>':'<span class="small muted">示範用繪製圖</span> <button class="btn sm" data-act="photoPick" data-v="'+q.id+'">上傳商品照</button>')+'</td></tr>';}
+  return s+'</table></div></section>';
+}
+function viewDashboard(){
+  var pl=PLANS[S.plan],img=412+S.usage.img,liveSec=384+S.usage.liveSec,liveMin=liveSec/60,cam=2310+S.usage.cam,fit=1840+S.usage.fit,orders=23+(S.order?1:0),rev=138400+(S.order?S.order.total:0);
+  var cImg=img*1.2*USD_IMG*FX,cLive=liveSec*USD_SEC*FX,over=Math.max(0,img-pl.img),packs=Math.ceil(over/100),s='',used=S.usage.img||S.usage.liveSec||S.usage.cam||S.order;
+  s+='<div class="dash-head"><div><p class="small muted">木日家居・商家後台</p><h1>RoomFit 外掛　2026 年 12 月</h1><p class="small muted">示範資料（12/1–12/14）'+(used?'，已加入你剛才在 Demo 的操作':'')+'</p></div><div class="seg" aria-label="訂閱方案">';
+  for(var k in PLANS)s+='<button class="'+(S.plan===k?'on':'')+'" data-act="plan" data-v="'+k+'">'+PLANS[k].n+' '+nt(PLANS[k].fee)+'</button>';
+  s+='</div></div>';
+  var top=S.dashTop==='install'?installCard()+catalogCard():'';
+  if(top)s+='<div class="dash" style="margin-bottom:18px">'+top+'</div>';
+  s+='<div class="kpis"><div class="kpi"><div class="l">「在我家看看」開啟</div><div class="n">'+num(cam)+' <small>次</small></div><div class="d">裝置端疊圖，每次 NT$0</div></div><div class="kpi"><div class="l">歸因訂單</div><div class="n">'+orders+' <small>筆</small></div><div class="d">營收 '+nt(rev)+'</div></div><div class="kpi"><div class="l">尺寸相關退貨</div><div class="n">3 <small>筆，上月 4 筆</small></div><div class="d">估計避免 1.1 筆，約省 NT$2,900</div></div><div class="kpi"><div class="l">本月 AI 成本</div><div class="n">'+nt(cImg+cLive)+'</div><div class="d">占月費 '+r1((cImg+cLive)/pl.fee*100)+'%</div></div></div>';
+  s+='<div class="dash">';
+  s+='<section class="panel c4"><h2>本月用量與方案額度</h2><p class="sub">'+pl.n+' 方案　月費 '+nt(pl.fee)+'</p><div class="quota">';
+  s+='<div><div class="q-top"><span>AI 影像（光影融合拍照）</span><b>'+img+' / '+pl.img+' 張</b></div><div class="bar'+(over?' over':'')+'"><i style="width:'+Math.min(100,img/pl.img*100)+'%"></i></div>'+(over?'<p class="small" style="color:var(--fail);margin-top:4px">超出 '+over+' 張，需加購 '+packs+' 包 × NT$500 = '+nt(packs*500)+'</p>':'<p class="small muted" style="margin-top:4px">剩餘 '+(pl.img-img)+' 張</p>')+'</div>';
+  s+='<div><div class="q-top"><span>AI 光影融合（即時）</span><b>'+(pl.live?r1(liveMin)+' / '+pl.live+' 分鐘':'此方案不含')+'</b></div><div class="bar'+(pl.live&&liveMin>pl.live?' over':'')+'"><i style="width:'+(pl.live?Math.min(100,liveMin/pl.live*100):0)+'%"></i></div><p class="small muted" style="margin-top:4px">'+(pl.live?'每次上限 20 秒，約可再用 '+Math.max(0,Math.floor((pl.live*60-liveSec)/LIVE_CAP))+' 次':'升級 Growth 可用 10 分鐘')+'</p></div>';
+  s+='<div><div class="q-top"><span>鏡頭疊圖與適配檢查</span><b>'+num(cam)+' 次・不限次數</b></div><div class="bar"><i style="width:100%;opacity:.35"></i></div></div></div></section>';
+  s+='<section class="panel c8"><h2>每日 AI 影像張數</h2><p class="sub">週末 12/5–12/6 是高峰。滑到長條上可看當日數字。</p>'+barChart()+'</section>';
+  s+='<section class="panel c5"><h2>AI 成本明細</h2><p class="sub">匯率預算假設 NT$33／US$。這筆成本含在月費內，由 RoomFit 吸收。</p><table class="cost">'+
+    '<tr><td>鏡頭疊圖與適配檢查<small>'+num(cam)+' 次 × NT$0（裝置端運算與四則運算）</small></td><td>NT$0</td></tr>'+
+    '<tr><td>AI 影像<small>'+img+' 張 × 1.2（重試）× US$0.02 × 33</small></td><td>'+nt(cImg)+'</td></tr>'+
+    '<tr><td>AI 光影融合（即時）<small>'+r1(liveSec)+' 秒 × US$0.02 × 33</small></td><td>'+nt(cLive)+'</td></tr>'+
+    '<tr class="tot"><td>合計</td><td>'+nt(cImg+cLive)+'</td></tr></table></section>';
+  var F=[['開啟鏡頭',cam],['完成量測',1980],['看到適配結果',fit],['拍照比較',640+S.shots.length],['加入購物車',61],['歸因訂單',orders]];
+  s+='<section class="panel c7"><h2>購物者流程</h2><p class="sub">從按下「在我家看看」到成交。A/B 測試進行中，對照組為沒有外掛的商品頁。</p><div class="funnel">';
+  for(var i=0;i<F.length;i++)s+='<div class="f"><span>'+F[i][0]+'</span><i style="width:'+Math.max(1.5,F[i][1]/cam*100)+'%"></i><b>'+num(F[i][1])+'</b></div>';
+  s+='</div></section>';
+  if(!top)s+=installCard();
+  s+='<section class="panel c12"><h2>這筆訂閱划算嗎？零售商投資報酬試算</h2><p class="sub">計畫書第 10 節的範例：每月 80 筆線上訂單的中小店家。數字為規劃假設，實際成效以隨機 A/B 測試量測。</p><div class="roi"><div>'+
+    '<label class="sl" for="roi-orders"><div><span>每月線上訂單</span><b id="o-orders">'+S.roi.orders+' 筆</b></div><input type="range" id="roi-orders" data-roi="orders" min="20" max="300" step="10" value="'+S.roi.orders+'"></label>'+
+    '<label class="sl" for="roi-ret"><div><span>退貨率</span><b id="o-ret">'+S.roi.ret+'%</b></div><input type="range" id="roi-ret" data-roi="ret" min="2" max="20" step="1" value="'+S.roi.ret+'"></label>'+
+    '<label class="sl" for="roi-avoid"><div><span>適配檢查可避免的尺寸退貨</span><b id="o-avoid">'+S.roi.avoid+'%</b></div><input type="range" id="roi-avoid" data-roi="avoid" min="10" max="50" step="5" value="'+S.roi.avoid+'"></label></div><div id="roi-out">'+roiHTML()+'</div></div></section>';
+  if(!top)s+=catalogCard();
+  return s+'</div>';
+}
+
+/* ================= render ================= */
+function stepIdx(){for(var i=0;i<STEPS.length;i++)if(STEPS[i].id===S.step)return i;return 0;}
+function inLayer(){return S.step==='ar'||S.step==='fit'||S.step==='snap';}
+function measureChrome(){var c=$('chrome'),g=$('guide'),rs=document.documentElement.style;if(c)rs.setProperty('--chrome',c.offsetHeight+'px');if(g)rs.setProperty('--guide',g.offsetHeight+'px');}
+function render(){
+  var i=stepIdx(),s='';
+  for(var j=0;j<STEPS.length;j++)s+='<li><button class="step'+(j===i?' on':j<i?' past':'')+(STEPS[j].id==='dashboard'?' merchant':'')+'" data-act="go" data-v="'+STEPS[j].id+'"'+(j===i?' aria-current="step"':'')+'><i>'+(j+1)+'</i><span>'+STEPS[j].t+'</span></button></li>';
+  $('steps').innerHTML=s;
+  var sm=$('stepmenu');if(sm){sm.open=false;$('steppill').innerHTML='<b>'+(i+1)+' / '+STEPS.length+'</b><span>'+STEPS[i].t+'</span>';$('stepmenu-list').innerHTML=s.replace(/<\/?li>/g,'');}
+  var sc=$('steps'),on=sc.querySelector('.on');if(on&&sc.scrollWidth>sc.clientWidth)sc.scrollLeft=on.offsetLeft-sc.offsetLeft-(sc.clientWidth-on.offsetWidth)/2;
+  var html;
+  if(S.step==='dashboard')html='<main class="wrap">'+viewDashboard()+'</main>';
+  else if(S.step==='checkout')html=shopbar()+'<main class="wrap">'+viewCheckout()+'</main>';
+  else{html='<div'+(inLayer()?' inert aria-hidden="true"':'')+'>'+shopbar()+'<main class="wrap">'+viewShop()+'</main></div>';
+    if(S.step==='ar')html+=viewAR();else if(S.step==='fit')html+=viewFit();else if(S.step==='snap')html+=viewSnap();}
+  /* the live <video> is moved into the new markup instead of being recreated, so the picture does not blink on every redraw (iOS) */
+  var keep=stream?$('cam-video'):null;
+  $('app').innerHTML=html;
+  if(keep){var slot=$('cam-video');if(slot&&slot!==keep)slot.parentNode.replaceChild(keep,slot);}
+  var full=S.step==='ar'&&phoneAR();
+  document.body.classList.toggle('ph-on',full);$('chrome').inert=full;$('guide').inert=full;
+  document.body.style.overflow=inLayer()?'hidden':'';
+  $('hint').innerHTML=STEPS[i].hint;
+  $('prevBtn').disabled=i===0;$('nextBtn').disabled=i===STEPS.length-1;
+  $('nextBtn').textContent=i<STEPS.length-1?'下一步：'+STEPS[i+1].t:'已是最後一步';
+  try{history.replaceState(null,'','#'+(S.step==='dashboard'&&S.dashTop?'install':S.step));}catch(e){}
+  after();
+}
+function stageM(st){if(!phoneAR()||!st.getScreenCTM)return null;var m=st.getScreenCTM();return m&&m.a>0&&m.d>0?m:null;}
+function fitK(){var st=$('stage');if(!st)return false;var m=stageM(st),w=m?m.a*1000:(st.getBoundingClientRect().width||1000),k=Math.max(1,Math.min(2.4,860/w));if(Math.abs(k-stageK)>0.05){stageK=k;return true;}return false;}
+function after(){
+  measureChrome();
+  if(fitK())redrawDyn();
+  justScanned=false;S.flash=false;
+  clearTimeout(scanTimer);
+  if(S.step==='ar'&&!S.room.scanned){scanTimer=setTimeout(function(){S.room.scanned=true;justScanned=true;if(S.step==='ar')render();},1750);}
+  var v=$('cam-video');
+  if(v&&stream){
+    v.muted=true;v.setAttribute('playsinline','');
+    v.onloadedmetadata=function(){sizeCam(v);};
+    if(v.srcObject!==stream)v.srcObject=stream;
+    var pr=v.play();if(pr&&pr.catch)pr.catch(function(){});}
+  var sh=$('ph-sheet');if(sh)document.documentElement.style.setProperty('--sheet',sh.offsetHeight+'px');
+  var st=$('stage');if(st&&!st.dataset.wheel){st.dataset.wheel='1';st.addEventListener('wheel',function(e){if(!S.room.scanned)return;e.preventDefault();rotate(e.deltaY>0?6:-6);},{passive:false});}
+  var dc=$('calc');if(dc)dc.addEventListener('toggle',function(){S.calcOpen=dc.open;});
+  if(v&&stream&&v.videoWidth)sizeCam(v);
+}
+/* overlay geometry follows what is displayed: on a phone the video fills the screen (object-fit: cover), so the stage takes the box's aspect, not the sensor's */
+function camRatio(v){
+  if(phoneAR()){var b=$('arbox');if(b&&b.clientWidth&&b.clientHeight)return Math.max(0.4,Math.min(2.4,b.clientWidth/b.clientHeight));}
+  return Math.max(0.56,Math.min(1.9,v.videoWidth/v.videoHeight));}
+function sizeCam(v){if(!v.videoWidth||S.room.kind!=='cam'||S.room.sized)return;var ratio=camRatio(v),was=S.room.scanned;S.room=guessRoom('cam',ratio);S.room.sized=true;S.room.scanned=was;S.pos={};render();}
+function go(step){
+  if(S.step==='ar'&&step!=='ar'&&S.blend.on)stopBlend('user');
+  if(step!=='ar'){S.room.scanned=true;S.calib=null;}
+  if(step==='shop'||step==='checkout'||step==='dashboard')stopCam();
+  if(step==='fit'&&S.step!=='fit')S.usage.fit+=Math.max(1,S.favs.length);
+  if(step==='ar'){if(S.favs.indexOf(S.cur)<0&&S.favs.length)S.cur=S.favs[0];if(S.step!=='ar'&&S.step!=='fit'&&S.step!=='snap')S.usage.cam++;}
+  if(step==='checkout'&&!S.chosen&&!S.order)S.chosen=S.favs.indexOf('oak')>=0?'oak':(S.favs[0]||'oak');
+  if(step!=='dashboard')S.dashTop='';
+  var first=step==='ar'&&!S.camTried&&!stream;
+  S.step=step;render();window.scrollTo(0,0);
+  if(first)startCam();else if(step==='ar'&&S.room.kind==='cam'&&!stream)resumeCam();
+}
+
+/* ================= camera ================= */
+var camRetry=0;
+function camSupport(){
+  if(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia)return '';
+  return window.isSecureContext===false||location.protocol==='http:'?'需要 HTTPS 才能開啟鏡頭。':'這個瀏覽器或這個頁面無法使用鏡頭，請改用 Safari 或 Chrome 開啟。';}
+/* rear camera preferred; any camera if that constraint cannot be met */
+function getCam(){var md=navigator.mediaDevices;
+  return md.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}},audio:false}).catch(function(e){
+    if(e&&(e.name==='NotAllowedError'||e.name==='SecurityError'))throw e;
+    return md.getUserMedia({video:true,audio:false});});}
+function camErrText(e){var n=e&&e.name;S.camDenied=n==='NotAllowedError'||n==='SecurityError';
+  return S.camDenied?'鏡頭權限被拒絕或被這個頁面封鎖。':(n==='NotFoundError'||n==='OverconstrainedError')?'這台裝置找不到鏡頭。':n==='NotReadableError'?'鏡頭正被其他程式使用，無法啟動。':'鏡頭無法啟動。';}
+function watchCam(st){var t=st.getVideoTracks&&st.getVideoTracks()[0];if(!t||!t.addEventListener)return;
+  t.addEventListener('ended',function(){if(stream!==st)return;stream=null;if(document.hidden||S.step!=='ar'||S.room.kind!=='cam')return;if(camRetry++<2)resumeCam();else camLost('鏡頭中斷了。');});}
+function camLost(msg){if(S.blend.on)stopBlend('user');S.camErr=msg;if(S.room.kind==='cam'){S.room=sampleRoom();S.room.scanned=true;S.pos={};S.calib=null;}if(S.step==='ar')render();}
+function startCam(){
+  S.camTried=true;S.camErr='';S.camDenied=false;camRetry=0;
+  var no=camSupport();if(no){S.camErr=no;if(S.step==='ar')render();return;}
+  getCam().then(function(st){
+    if(S.step!=='ar'){st.getTracks().forEach(function(t){t.stop();});return;}
+    stream=st;watchCam(st);S.room=guessRoom('cam',4/3);S.pos={};S.calib=null;render();
+  }).catch(function(e){S.camErr=camErrText(e);if(S.step==='ar')render();});
+}
+/* reopen the camera after the page was hidden; the room, its calibration and the product position are kept */
+function resumeCam(){
+  if(stream||resumeCam.busy||S.room.kind!=='cam')return;
+  if(camSupport()){camLost(camSupport());return;}
+  resumeCam.busy=true;
+  getCam().then(function(st){resumeCam.busy=false;
+    if(S.step!=='ar'||S.room.kind!=='cam'||stream||document.hidden){st.getTracks().forEach(function(t){t.stop();});return;}
+    stream=st;watchCam(st);render();
+  }).catch(function(e){resumeCam.busy=false;camLost(camErrText(e));});
+}
+function pauseCam(){if(stream){var st=stream;stream=null;st.getTracks().forEach(function(t){t.stop();});}}
+function stopCam(){if(stream){stream.getTracks().forEach(function(t){t.stop();});stream=null;}if(S.room.kind==='cam'){S.room=sampleRoom();S.room.scanned=true;S.pos={};}S.camTried=false;}
+/* release the camera whenever the page is not on screen (tab switch, lock screen, app switcher) */
+document.addEventListener('visibilitychange',function(){if(document.hidden)pauseCam();else if(S.step==='ar'&&S.room.kind==='cam'&&!stream)resumeCam();});
+window.addEventListener('pagehide',pauseCam);
+/* paid real-time generation: hard 20 s cap, pauses while the tab is hidden */
+function tick(){
+  var B=S.blend;if(!B.on)return;
+  if(document.hidden){var n=$('bl-note');if(n)n.textContent='已暫停（分頁在背景），不計費';return;}
+  B.elapsed=Math.min(LIVE_CAP,B.elapsed+0.1);
+  var a=$('bl-left'),b=$('bl-cost'),c=$('bl-bar'),n2=$('bl-note');if(a)a.textContent=(LIVE_CAP-B.elapsed).toFixed(1);if(b)b.textContent='NT$'+blendCost(B.elapsed).toFixed(1);if(c)c.style.width=(B.elapsed/LIVE_CAP*100)+'%';if(n2)n2.textContent='生成中・US$0.02／秒 × 33';
+  if(B.elapsed>=LIVE_CAP)stopBlend('cap');
+}
+function startBlend(){S.blend={on:true,elapsed:0,ended:''};clearInterval(blendTimer);blendTimer=setInterval(tick,100);render();}
+function stopBlend(why){clearInterval(blendTimer);S.usage.liveSec+=S.blend.elapsed;S.blend.on=false;S.blend.ended=why;if(S.step==='ar')render();if(why==='cap')toast('AI 光影融合已達 20 秒上限，回到免費疊圖');}
+document.addEventListener('visibilitychange',function(){if(S.blend.on)tick();});
+function rotate(d){var p=byId(S.cur),y=getYaw(p)+d;if(y>180)y-=360;if(y<-180)y+=360;S.yaw[p.id]=y;if(PHOTOS[p.id]&&!rotate.told){rotate.told=true;toast('實拍照只能左右翻面；繪製模型可以任意旋轉');}redrawDyn(true);clearTimeout(rotate.t);rotate.t=setTimeout(function(){if(S.step==='ar')render();},260);}
+/* capture: camera frame (or room image) + product layer, composed on a canvas in the browser */
+function capture(){
+  var st=$('stage');if(!st||!S.room.scanned)return;
+  var r=S.room,W=1280,H=Math.round(W*r.H/1000),cv=document.createElement('canvas'),ctx,p=byId(S.cur),ai=S.blend.on;
+  if(phoneAR()&&r.kind==='cam'){var bx=$('arbox');if(bx&&bx.clientWidth&&bx.clientHeight){if(bx.clientWidth<bx.clientHeight)W=1080;H=Math.round(W*bx.clientHeight/bx.clientWidth);}}
+  cv.width=W;cv.height=H;ctx=cv.getContext('2d');
+  ctx.fillStyle='#12181A';ctx.fillRect(0,0,W,H);
+  var v=$('cam-video');
+  if(v&&v.videoWidth){var vr=v.videoWidth/v.videoHeight,cr=W/H,sw=v.videoWidth,sh=v.videoHeight,sx=0,sy=0;if(vr>cr){sw=sh*cr;sx=(v.videoWidth-sw)/2;}else{sh=sw/cr;sy=(v.videoHeight-sh)/2;}try{ctx.drawImage(v,sx,sy,sw,sh,0,0,W,H);}catch(e){}}
+  var clone=st.cloneNode(true),nc=clone.querySelectorAll('[data-nocap],.scanline'),i;for(i=0;i<nc.length;i++)nc[i].parentNode.removeChild(nc[i]);
+  clone.setAttribute('width',W);clone.setAttribute('height',H);clone.removeAttribute('class');clone.removeAttribute('id');
+  var xml=new XMLSerializer().serializeToString(clone),img=new Image();
+  img.onload=function(){
+    try{ctx.drawImage(img,0,0,W,H);ctx.fillStyle='rgba(18,24,26,.72)';ctx.fillRect(0,H-34,W,34);ctx.fillStyle='#fff';ctx.font='600 16px "Noto Sans TC","Microsoft JhengHei",sans-serif';ctx.fillText('木日家居 × RoomFit AI　'+p.name+'　'+dims(p)+(ai?'　AI 光影融合・外觀示意':''),14,H-12,W-28);
+      var src=cv.toDataURL('image/jpeg',0.88);S.shots.unshift({id:p.id,src:src,ai:ai});if(S.shots.length>8)S.shots.pop();if(ai)S.usage.img++;S.flash=true;render();toast('已拍照，存進「拍照／比較」'+(ai?'（AI 影像 1 張）':''));
+    }catch(e){toast('這個瀏覽器無法把畫面存成照片');}
+  };
+  img.onerror=function(){toast('這個瀏覽器無法把畫面存成照片');};
+  img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(xml);
+}
+/* seller's product photo: keep real transparency, otherwise key out the border-connected background */
+function cutout(img){
+  var max=640,sc=Math.min(1,max/Math.max(img.naturalWidth,img.naturalHeight)),w=Math.max(1,Math.round(img.naturalWidth*sc)),h=Math.max(1,Math.round(img.naturalHeight*sc)),cv=document.createElement('canvas');cv.width=w;cv.height=h;
+  var ctx=cv.getContext('2d');ctx.drawImage(img,0,0,w,h);var id=ctx.getImageData(0,0,w,h),d=id.data,n=w*h,i,hasA=false,auto=false;
+  for(i=3;i<d.length;i+=4)if(d[i]<245){hasA=true;break;}
+  if(!hasA){auto=true;
+    var cs=[0,w-1,(h-1)*w,(h-1)*w+w-1],br=0,bg=0,bb=0;for(i=0;i<4;i++){br+=d[cs[i]*4];bg+=d[cs[i]*4+1];bb+=d[cs[i]*4+2];}br/=4;bg/=4;bb/=4;
+    var seen=new Uint8Array(n),stack=[],tol=52*52;
+    function ok(q){var o=q*4,dr=d[o]-br,dg=d[o+1]-bg,db=d[o+2]-bb;return dr*dr+dg*dg+db*db<tol;}
+    function push(q){if(!seen[q]&&ok(q)){seen[q]=1;stack.push(q);}}
+    for(i=0;i<w;i++){push(i);push((h-1)*w+i);}for(i=0;i<h;i++){push(i*w);push(i*w+w-1);}
+    while(stack.length){var q=stack.pop(),x=q%w,y=(q-x)/w;if(x>0)push(q-1);if(x<w-1)push(q+1);if(y>0)push(q-w);if(y<h-1)push(q+w);}
+    for(i=0;i<n;i++)if(seen[i])d[i*4+3]=0;
+    for(i=0;i<n;i++){if(seen[i])continue;var xx=i%w,yy=(i-xx)/w;if((xx>0&&seen[i-1])||(xx<w-1&&seen[i+1])||(yy>0&&seen[i-w])||(yy<h-1&&seen[i+w]))d[i*4+3]=150;}
+    ctx.putImageData(id,0,0);}
+  var x0=w,x1=-1,y0=h,y1=-1;for(i=0;i<n;i++){if(d[i*4+3]>12){var px=i%w,py=(i-px)/w;if(px<x0)x0=px;if(px>x1)x1=px;if(py<y0)y0=py;if(py>y1)y1=py;}}
+  if(x1<x0)return null;
+  var cw=x1-x0+1,ch=y1-y0+1,out=document.createElement('canvas');out.width=cw;out.height=ch;out.getContext('2d').drawImage(cv,x0,y0,cw,ch,0,0,cw,ch);
+  return {src:out.toDataURL('image/png'),auto:auto,ar:cw/ch};
+}
+
+/* ================= actions ================= */
+function newRoom(r){if(S.blend.on)stopBlend('user');S.room=r;S.pos={};S.calib=null;}
+var ACT={
+  go:function(v){go(v);},
+  next:function(){var i=stepIdx();if(i<STEPS.length-1)go(STEPS[i+1].id);},
+  prev:function(){var i=stepIdx();if(i>0)go(STEPS[i-1].id);},
+  reset:function(){clearInterval(blendTimer);stopCam();PHOTOS={};S=fresh();render();window.scrollTo(0,0);toast('Demo 已重設');},
+  cat:function(v){S.cat=v;render();},
+  focus:function(v){S.focus=v;render();window.scrollTo({top:0,behavior:'smooth'});},
+  fav:function(v){var i=S.favs.indexOf(v);if(i>=0)S.favs.splice(i,1);else if(S.favs.length>=3){toast('一次最多比較 3 件，先移出一件');return;}else S.favs.push(v);render();},
+  open:function(v){S.focus=v;if(S.favs.indexOf(v)<0){if(S.favs.length>=3)S.favs.pop();S.favs.unshift(v);}S.cur=v;S.room.scanned=false;go('ar');},
+  see:function(v){S.cur=v;go('ar');},
+  camStart:function(){if(S.room.kind==='cam')return;startCam();},
+  sample:function(){if(stream){stream.getTracks().forEach(function(t){t.stop();});stream=null;}newRoom(sampleRoom());render();},
+  pickRoom:function(){$('roomfile').click();},
+  lines:function(){S.showLines=!S.showLines;render();},
+  center:function(){delete S.pos[S.cur];S.yaw[S.cur]=0;render();},
+  calOpen:function(){S.calibOpen=!S.calibOpen;if(!S.calibOpen)S.calib=null;render();},
+  cal:function(v){S.calib=S.calib&&S.calib.mode===v?null:{mode:v,pts:[]};render();},
+  cur:function(v){S.cur=v;render();},
+  yaw:function(v){S.yaw[S.cur]=+v;render();},
+  rot:function(v){rotate(+v);},
+  blend:function(){if(S.blend.on){stopBlend('user');if(phoneAR())toast('AI 光影已關閉。本次 '+S.blend.elapsed.toFixed(1)+' 秒，NT$'+blendCost(S.blend.elapsed).toFixed(1)+'，已回到免費疊圖');}else startBlend();},
+  shot:function(){capture();},
+  choose:function(v){S.chosen=v;S.order=null;go('checkout');},
+  order:function(){var q=byId(S.chosen),ship=q.price>=5000?0:300;S.order={id:q.id,no:'MR-20261214-017',total:q.price+ship};S.chosen=null;render();},
+  plan:function(v){S.plan=v;render();},
+  install:function(v){S.installed[v]=true;render();toast('已安裝到 '+v.toUpperCase()+' 商店（示範）');},
+  copy:function(){var done=function(){toast('已複製程式碼');};
+    try{navigator.clipboard.writeText(SNIPPET).then(done,sel);}catch(e){sel();}
+    function sel(){var el=$('snippet'),rg=document.createRange();rg.selectNodeContents(el);var s=window.getSelection();s.removeAllRanges();s.addRange(rg);toast('已選取程式碼，按 Ctrl+C 複製');}},
+  photoPick:function(v){photoTarget=v;$('prodfile').click();},
+  photoDel:function(v){delete PHOTOS[v];render();}
+};
+document.addEventListener('click',function(e){var el=e.target.closest('[data-act]');if(!el||el.disabled)return;var f=ACT[el.dataset.act];if(f)f(el.dataset.v);});
+function readImage(file,cb){var fr=new FileReader();fr.onload=function(){var img=new Image();img.onload=function(){cb(img,fr.result);};img.onerror=function(){toast('這個檔案不是可讀取的圖片，請換一張');};img.src=fr.result;};fr.readAsDataURL(file);}
+document.addEventListener('change',function(e){
+  var t=e.target;if(!t.files||!t.files[0])return;
+  if(t.id==='roomfile')readImage(t.files[0],function(img,src){if(stream){stream.getTracks().forEach(function(x){x.stop();});stream=null;}newRoom(guessRoom('upload',Math.max(0.6,Math.min(2,img.naturalWidth/img.naturalHeight)),src));if(S.step!=='ar')S.step='ar';render();});
+  if(t.id==='prodfile'&&photoTarget)readImage(t.files[0],function(img){var c=cutout(img);if(!c){toast('去背後沒有留下商品，請換一張背景單純的照片');return;}PHOTOS[photoTarget]=c;render();toast(c.auto?'已自動去背，鏡頭裡會顯示這張實拍照':'已套用，鏡頭裡會顯示這張實拍照');});
+  t.value='';
+});
+document.addEventListener('input',function(e){var t=e.target;if(t.dataset&&t.dataset.roi){S.roi[t.dataset.roi]=+t.value;$('o-'+t.dataset.roi).textContent=t.value+(t.dataset.roi==='orders'?' 筆':'%');$('roi-out').innerHTML=roiHTML();}});
+document.addEventListener('keydown',function(e){if(e.target.closest('input,textarea,select'))return;if(e.key==='ArrowRight'&&e.altKey)ACT.next();else if(e.key==='ArrowLeft'&&e.altKey)ACT.prev();else if(e.key==='Escape'&&inLayer())go('shop');});
+
+/* pointer work on the stage: drag product, drag line ends, two-tap calibration, two-finger rotate */
+var drag=null, PT={}, pinch=null, aim=null, aimT=null, AIM_UP=56;
+function upt(e,st){var m=stageM(st);if(m)return {x:(e.clientX-m.e)/m.a,y:(e.clientY-m.f)/m.d};
+  var r=st.getBoundingClientRect();return {x:(e.clientX-r.left)*1000/r.width,y:(e.clientY-r.top)*S.room.H/r.height};}
+function touchy(e){return e.pointerType==='touch'||e.pointerType==='pen';}
+/* a quick tap marks the spot touched; press-and-slide lifts the crosshair above the fingertip so the target stays visible */
+function aimPt(st,x,y,fine){var p=upt({clientX:x,clientY:y-(fine?AIM_UP:0)},st);return {x:r1(Math.max(4,Math.min(996,p.x))),y:r1(Math.max(4,Math.min(S.room.H-4,p.y)))};}
+function endAim(){clearTimeout(aimT);aim=null;}
+function applyCalib(){
+  var c=S.calib,a=c.pts[0],b=c.pts[1],d=Math.hypot(b.x-a.x,b.y-a.y),r=S.room;if(d<12){c.pts=[];toast('兩個點太近了，再點一次');return;}
+  if(c.mode==='wall'){r.lines.wall={a:a,b:b,conf:'manual'};S.pos={};toast('牆面寬 '+lineCm('wall')+' cm'+(r.scale==='low'?'（比例仍為估計，可再用房門或 A4 校正）':''));}
+  else if(c.mode==='depth'){r.lines.depth={a:a,b:b,conf:'manual'};toast('可用深度 '+lineCm('depth')+' cm');}
+  else{var cm=c.mode==='door'?80:29.7,old=r.ppc;r.ppc=Math.max(0.6,Math.min(12,d/cm));r.scale='ref';if(c.mode==='door')r.lines.door={a:a,b:b,conf:'manual'};
+    var L=r.lines.depth,f=r.ppc/old;L.b={x:r1(L.a.x+(L.b.x-L.a.x)*f),y:r1(Math.min(r.H-6,L.a.y+(L.b.y-L.a.y)*f))};S.pos={};
+    toast('比例已校正：畫面 1000 單位 = '+Math.round(1000/r.ppc)+' cm。牆面寬 '+lineCm('wall')+' cm');}
+  S.calib=null;S.calibOpen=false;render();
+}
+document.addEventListener('pointerdown',function(e){
+  var st=$('stage');if(!st||!st.contains(e.target)||!S.room.scanned)return;
+  if(e.isPrimary)PT={};
+  var pt=upt(e,st);PT[e.pointerId]={x:e.clientX,y:e.clientY};
+  if(touchy(e)){try{st.setPointerCapture(e.pointerId);}catch(err){}}
+  if(S.calcOpen&&phoneAR()){var dc=$('calc');if(dc)dc.open=false;S.calcOpen=false;}
+  var ids=Object.keys(PT);
+  if(ids.length===2){var A=PT[ids[0]],B=PT[ids[1]];pinch={ang:Math.atan2(B.y-A.y,B.x-A.x),dist:Math.hypot(B.x-A.x,B.y-A.y),yaw:getYaw(byId(S.cur)),told:false};drag=null;if(aim){endAim();redrawDyn(true);}e.preventDefault();return;}
+  if(S.calib&&touchy(e)){endAim();aim={id:e.pointerId,sx:e.clientX,sy:e.clientY,cx:e.clientX,cy:e.clientY,fine:false,pt:aimPt(st,e.clientX,e.clientY,false)};
+    aimT=setTimeout(function(){var s2=$('stage');if(!aim||aim.fine||!s2)return;aim.fine=true;aim.pt=aimPt(s2,aim.cx,aim.cy,true);redrawDyn(true);},220);
+    redrawDyn(true);e.preventDefault();return;}
+  if(S.calib){S.calib.pts.push({x:r1(pt.x),y:r1(pt.y)});if(S.calib.pts.length>=2)applyCalib();else render();e.preventDefault();return;}
+  var h=e.target.closest('[data-drag]');if(!h&&!(touchy(e)&&phoneAR()))return;
+  var k=h?h.dataset.drag:'furn';
+  if(k==='furn'){var pos=getPos(byId(S.cur));drag={k:k,ox:pt.x-pos.x,oy:pt.y-pos.y};}else drag={k:k};
+  try{st.setPointerCapture(e.pointerId);}catch(err){}
+  e.preventDefault();
+});
+document.addEventListener('pointermove',function(e){
+  if(PT[e.pointerId])PT[e.pointerId]={x:e.clientX,y:e.clientY};
+  var st=$('stage');if(!st)return;
+  if(aim&&e.pointerId===aim.id){aim.cx=e.clientX;aim.cy=e.clientY;if(!aim.fine&&Math.hypot(e.clientX-aim.sx,e.clientY-aim.sy)>8){aim.fine=true;clearTimeout(aimT);}aim.pt=aimPt(st,e.clientX,e.clientY,aim.fine);redrawDyn(true);return;}
+  if(pinch){var ids=Object.keys(PT);if(ids.length<2)return;var A=PT[ids[0]],B=PT[ids[1]],ang=Math.atan2(B.y-A.y,B.x-A.x),dist=Math.hypot(B.x-A.x,B.y-A.y);
+    S.yaw[S.cur]=Math.round(pinch.yaw-(ang-pinch.ang)*180/Math.PI);
+    if(!pinch.told&&Math.abs(dist/pinch.dist-1)>0.25){pinch.told=true;toast('尺寸鎖定為實際大小，不能放大縮小');}
+    redrawDyn(true);return;}
+  if(!drag)return;var pt=upt(e,st),H=S.room.H;
+  if(drag.k==='furn'){var p=byId(S.cur),pos=getPos(p),hp=homePos(p);
+    pos.x=Math.max(20,Math.min(980,pt.x-drag.ox));var ny=Math.max(60,Math.min(H-4,pt.y-drag.oy));pos.y=Math.abs(ny-hp.y)<10?hp.y:ny;
+  }else{var a2=drag.k.split(':'),L=S.room.lines[a2[1]],e2=L[a2[2]],o=L[a2[2]==='a'?'b':'a'];
+    e2.x=r1(Math.max(4,Math.min(996,pt.x)));e2.y=r1(Math.max(4,Math.min(H-4,pt.y)));
+    if(a2[1]!=='depth'&&Math.abs(e2.y-o.y)<10)e2.y=o.y;if(a2[1]==='depth'&&Math.abs(e2.x-o.x)<10)e2.x=o.x;
+    L.conf=L.conf==='high'?'high':'manual';L.moved=true;drag.moved=true;}
+  redrawDyn(true);
+});
+function endPtr(e){delete PT[e.pointerId];
+  if(aim&&e.pointerId===aim.id){var a=aim;endAim();if(e.type==='pointercancel'||!S.calib){redrawDyn();return;}S.calib.pts.push(a.pt);if(S.calib.pts.length>=2)applyCalib();else render();return;}
+  if(pinch){if(Object.keys(PT).length<2){pinch=null;if(S.step==='ar')render();}return;}
+  if(!drag)return;var d=drag;drag=null;if(d.k!=='furn'&&d.moved)S.pos={};if(S.step==='ar')render();}
+document.addEventListener('pointerup',endPtr);document.addEventListener('pointercancel',endPtr);
+var wasPhone=phoneAR();
+window.addEventListener('resize',function(){measureChrome();
+  var ph=phoneAR(),cam=S.step==='ar'&&S.room.kind==='cam';
+  if(ph!==wasPhone){wasPhone=ph;if(S.step==='ar'){if(cam)S.room.sized=false;S.calib=null;endAim();drag=null;pinch=null;render();return;}}
+  /* phone turned while the camera is open: the displayed box changed shape, so start again from the estimate */
+  if(ph&&cam&&S.room.sized&&!drag&&!pinch&&!aim){var b=$('arbox');if(b&&b.clientHeight){var q=(b.clientWidth/b.clientHeight)/(1000/S.room.H);if(q>1.25||q<0.8){S.room.sized=false;S.calib=null;render();toast('畫面方向改變，比例重設為估計值');return;}}}
+  if(fitK())redrawDyn();});
+/* iOS Safari: keep pinch from zooming the page while the camera layer is open */
+document.addEventListener('gesturestart',function(e){if(document.body.classList.contains('ph-on'))e.preventDefault();});
+document.addEventListener('click',function(e){var sm=$('stepmenu');if(sm&&sm.open&&!sm.contains(e.target))sm.open=false;});
+
+/* saving a photo on a phone: hand the JPEG to the system share sheet (Save Image, LINE, AirDrop…); otherwise the link downloads it */
+function dataFile(url,name){try{var i=url.indexOf(','),bin=atob(url.slice(i+1)),n=bin.length,u8=new Uint8Array(n);while(n--)u8[n]=bin.charCodeAt(n);return new File([u8],name,{type:(url.slice(5,i).split(';')[0])||'image/jpeg'});}catch(e){return null;}}
+document.addEventListener('click',function(e){
+  var a=e.target.closest&&e.target.closest('a[download]');if(!a||a.dataset.plain||!coarse()||!navigator.share||!navigator.canShare)return;
+  var file=dataFile(a.getAttribute('href')||'',a.getAttribute('download')||'roomfit.jpg'),ok=false;
+  try{ok=!!file&&navigator.canShare({files:[file]});}catch(err){}
+  if(!ok)return;
+  e.preventDefault();
+  navigator.share({files:[file],title:'RoomFit 在我家看看'}).catch(function(err){
+    if(err&&err.name==='AbortError')return;
+    a.dataset.plain='1';try{a.click();}catch(e2){}delete a.dataset.plain;toast('無法開啟分享，已改為下載；也可以長按照片儲存');});
+});
+/* installable on Android when served over HTTPS (no service worker; iOS uses the apple-* meta tags) */
+try{if(location.protocol==='https:'){var mf=document.createElement('link');mf.rel='manifest';mf.href='data:application/manifest+json,'+encodeURIComponent(JSON.stringify({name:'RoomFit AI MVP',short_name:'RoomFit',display:'standalone',orientation:'portrait',start_url:location.href.split('#')[0],scope:location.href.split('#')[0],background_color:'#F7F3EC',theme_color:'#1F2A33'}));document.head.appendChild(mf);}}catch(e){}
+
+/* ================= boot: #name jumps to a screen (also used for screenshots) ================= */
+function route(){
+  var h=(location.hash||'').replace('#','');
+  if(h==='install'){S.step='dashboard';S.dashTop='install';S.room.scanned=true;render();return true;}
+  if(h==='ar-ai'){S.step='ar';S.room.scanned=true;startBlend();return true;}
+  if(h==='cam'){S.step='ar';S.room.scanned=false;render();startCam();return true;}
+  if(h==='scan'){S.step='ar';S.room.scanned=false;render();return true;}
+  for(var i=0;i<STEPS.length;i++)if(STEPS[i].id===h){if(h!=='shop')S.room.scanned=true;if(h==='checkout')S.chosen='oak';S.step=h;render();return true;}
+  return false;
+}
+window.addEventListener('hashchange',function(){var h=(location.hash||'').replace('#','');if(h!==S.step&&h!=='install')route();});
+window.__roomfit={state:function(){return S;},fitCheck:fitCheck,meas:meas,P:P,render:render,act:ACT,capture:capture,cutout:cutout,photos:function(){return PHOTOS;},guessRoom:guessRoom};
+if(!route())render();
+})();
+</script>
